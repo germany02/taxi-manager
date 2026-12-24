@@ -158,7 +158,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="border border-[#B7B7B7] px-4 py-10 text-center text-slate-500">Aucune affectation ni recette sur cette période.</td>
+                                <td colspan="9" class="border border-[#B7B7B7] px-4 py-10 text-center text-slate-500">Aucune journée saisie sur cette période.</td>
                             </tr>
                         @endforelse
                     </tbody>

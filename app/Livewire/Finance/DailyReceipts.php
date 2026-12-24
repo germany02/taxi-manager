@@ -8,11 +8,13 @@ use App\Models\Driver;
 use App\Models\Expense;
 use App\Models\Payment;
 use App\Models\Receipt;
+use App\Models\Remittance;
 use App\Models\Vehicle;
 use App\Services\RemittanceLedger;
 use App\Services\RevenueSplit;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -100,6 +102,13 @@ class DailyReceipts extends Component
         $this->saveDay($date);
     }
 
+    public function updated(string $name): void
+    {
+        if (preg_match('/^amounts\.(\d{4}-\d{2}-\d{2})$/', $name, $matches) === 1) {
+            $this->saveDay($matches[1]);
+        }
+    }
+
     public function saveDay(string $date): void
     {
         $this->notice = null;
@@ -133,7 +142,13 @@ class DailyReceipts extends Component
         $raw = trim($this->amounts[$date] ?? '');
         $receipt = $day['receipt'];
 
-        if ($raw === '') {
+        if ($this->isCleared($raw)) {
+            if ($receipt instanceof Receipt && $day['editable']) {
+                $this->deleteDay($receipt);
+                $this->notice = 'Journée retirée. Recettes et versements sont actualisés.';
+                $this->loadAmounts();
+            }
+
             return;
         }
 
@@ -209,9 +224,9 @@ class DailyReceipts extends Component
             $raw = trim($this->amounts[$date] ?? '');
             $receipt = $day['receipt'];
 
-            if ($raw === '') {
-                if ($receipt instanceof Receipt) {
-                    $errors[$date] = 'Une recette existe déjà. Saisissez un montant, ou modifiez-la depuis Finances.';
+            if ($this->isCleared($raw)) {
+                if ($receipt instanceof Receipt && $day['editable']) {
+                    $operations[] = ['type' => 'delete', 'date' => $date, 'receipt' => $receipt];
                 }
 
                 continue;
@@ -265,9 +280,11 @@ class DailyReceipts extends Component
         try {
             DB::transaction(function () use ($operations, $driver): void {
                 foreach ($operations as $operation) {
-                    $operation['type'] === 'create'
-                        ? $this->createReceipt($driver, $operation['vehicle_id'], $operation['date'], $operation['amount'])
-                        : $this->updateReceipt($operation['receipt'], $operation['amount']);
+                    match ($operation['type']) {
+                        'create' => $this->createReceipt($driver, $operation['vehicle_id'], $operation['date'], $operation['amount']),
+                        'delete' => $this->deleteDay($operation['receipt']),
+                        default => $this->updateReceipt($operation['receipt'], $operation['amount']),
+                    };
                 }
             });
         } catch (UniqueConstraintViolationException) {
@@ -277,11 +294,13 @@ class DailyReceipts extends Component
         }
 
         $created = count(array_filter($operations, fn (array $operation): bool => $operation['type'] === 'create'));
-        $updated = count($operations) - $created;
+        $deleted = count(array_filter($operations, fn (array $operation): bool => $operation['type'] === 'delete'));
+        $updated = count($operations) - $created - $deleted;
 
         $this->notice = collect([
             $created > 0 ? $created.' recette(s) enregistrée(s)' : null,
             $updated > 0 ? $updated.' recette(s) mise(s) à jour' : null,
+            $deleted > 0 ? $deleted.' journée(s) retirée(s)' : null,
         ])->filter()->implode(' et ').'.';
 
         $this->loadAmounts();
@@ -655,5 +674,28 @@ class DailyReceipts extends Component
         if ($settled) {
             $payments->first()?->update(['amount' => $amount]);
         }
+    }
+
+    private function deleteDay(Receipt $receipt): void
+    {
+        $stored = Receipt::query()->findOrFail($receipt->id);
+
+        Remittance::query()
+            ->where(function (Builder $query) use ($stored): void {
+                $query->where('receipt_id', $stored->id)
+                    ->orWhere(function (Builder $sameDay) use ($stored): void {
+                        $sameDay->where('driver_id', $stored->driver_id)
+                            ->where('vehicle_id', $stored->vehicle_id)
+                            ->whereDate('remitted_on', $stored->received_on->toDateString());
+                    });
+            })
+            ->delete();
+
+        $stored->delete();
+    }
+
+    private function isCleared(string $raw): bool
+    {
+        return $raw === '' || (is_numeric($raw) && (float) $raw == 0.0);
     }
 }

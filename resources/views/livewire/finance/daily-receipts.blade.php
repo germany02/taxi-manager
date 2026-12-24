@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold text-slate-900">Saisie du jour</h1>
-            <p class="mt-1 text-sm text-slate-500">Une ligne par jour. Chaque montant saisi est enregistré et ajouté au cumul des recettes.</p>
+            <p class="mt-1 text-sm text-slate-500">Une ligne par jour travaillé. Videz une case pour retirer une journée non travaillée.</p>
         </div>
         @include('livewire.finance.partials.nav')
     </div>
@@ -60,7 +60,7 @@
             @error('defaultAmount') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
         <button type="button" wire:click="fillEmpty" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Remplir les jours vides</button>
-        <p class="text-sm text-slate-500">Les dimanches restent modifiables si le taxi a roulé.</p>
+        <p class="text-sm text-slate-500">Les dimanches restent modifiables si le taxi a roulé. Une case vide n’est pas comptée.</p>
     </div>
 
     <div class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
@@ -109,7 +109,7 @@
                                     <input
                                         type="text"
                                         inputmode="decimal"
-                                        wire:model.live.debounce.300ms="amounts.{{ $day['date'] }}"
+                                        wire:model.live.debounce.400ms="amounts.{{ $day['date'] }}"
                                         x-on:blur="$wire.saveDayAmount('{{ $day['date'] }}', $el.value)"
                                         x-on:keydown.enter.prevent="$wire.saveDayAmount('{{ $day['date'] }}', $el.value)"
                                         placeholder="{{ $day['sunday'] ? 'Repos' : '0' }}"
@@ -169,7 +169,7 @@
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-slate-500">Chaque recette enregistrée apparaît aussitôt dans Recettes et s’ajoute au total. Les dépenses se saisissent dans Finances → Dépenses.</p>
+        <p class="text-sm text-slate-500">Seules les journées saisies alimentent Recettes et Versements. Les dépenses se saisissent dans Finances → Dépenses.</p>
         <button type="button" wire:click="save" class="rounded-lg bg-[#163a6b] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Enregistrer le mois</button>
     </div>
 </div>

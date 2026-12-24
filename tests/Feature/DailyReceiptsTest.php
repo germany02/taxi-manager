@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Livewire\DriverSpace;
 use App\Livewire\Finance\DailyReceipts;
 use App\Livewire\Finance\ReceiptIndex;
+use App\Livewire\Finance\RemittanceIndex;
 use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Payment;
@@ -82,9 +83,10 @@ test('la saisie enregistre les recettes remplies et ignore les cases vides', fun
         ->test(DailyReceipts::class)
         ->set('driverId', (string) $first->id)
         ->set('amounts.'.dayKey(), '17000')
-        ->call('save')
         ->assertHasNoErrors()
-        ->assertSee('1 recette(s) enregistrée(s).');
+        ->assertSee('Recette enregistrée')
+        ->call('save')
+        ->assertHasNoErrors();
 
     expect(Receipt::query()->count())->toBe(1);
 
@@ -166,9 +168,10 @@ test('une recette déjà saisie apparaît et peut être corrigée avec son encai
         ->assertSet('amounts.'.dayKey(), '17000.00')
         ->assertSee('Enregistrée')
         ->set('amounts.'.dayKey(), '16000')
-        ->call('save')
         ->assertHasNoErrors()
-        ->assertSee('1 recette(s) mise(s) à jour.');
+        ->assertSee('Recette mise à jour')
+        ->call('save')
+        ->assertHasNoErrors();
 
     $receipt->refresh();
 
@@ -213,22 +216,69 @@ test('une correction est refusée si les paiements encaissés dépassent le nouv
     expect($receipt->refresh()->amount)->toBe('20000.00');
 });
 
-test('vider la case d\'une recette existante est refusé', function () {
+test('vider la case d\'une recette existante retire la journée', function () {
     $driver = Driver::factory()->create();
     $vehicle = Vehicle::factory()->create();
     assign($driver, $vehicle);
-    Receipt::factory()->create(['driver_id' => $driver->id, 'vehicle_id' => $vehicle->id, 'amount' => 17000]);
+    $receipt = Receipt::factory()->create(['driver_id' => $driver->id, 'vehicle_id' => $vehicle->id, 'amount' => 17000]);
+    $receipt->payments()->create(['method' => 'cash', 'amount' => 17000, 'paid_on' => today()->toDateString()]);
+    Remittance::factory()->create([
+        'receipt_id' => $receipt->id,
+        'driver_id' => $driver->id,
+        'vehicle_id' => $vehicle->id,
+        'amount' => 12750,
+        'remitted_on' => today()->toDateString(),
+    ]);
 
     Livewire::actingAs(User::factory()->create())
         ->test(DailyReceipts::class)
         ->set('amounts.'.dayKey(), '')
-        ->call('save')
-        ->assertHasErrors(['amounts.'.dayKey()]);
+        ->assertHasNoErrors()
+        ->assertSee('Journée retirée');
 
-    expect(Receipt::query()->count())->toBe(1);
+    expect(Receipt::query()->count())->toBe(0)
+        ->and(Payment::query()->count())->toBe(0)
+        ->and(Remittance::query()->count())->toBe(0);
 });
 
-test('une erreur sur une ligne n\'enregistre aucune ligne', function () {
+test('une journée retirée disparaît des recettes et des versements', function () {
+    $driver = Driver::factory()->create(['last_name' => 'Nsounda', 'first_name' => 'Alphonse']);
+    $vehicle = Vehicle::factory()->create(['plate' => '021-RV-4']);
+    assign($driver, $vehicle);
+
+    Receipt::factory()->create([
+        'driver_id' => $driver->id,
+        'vehicle_id' => $vehicle->id,
+        'amount' => 17000,
+        'received_on' => today()->toDateString(),
+    ]);
+    Receipt::factory()->create([
+        'driver_id' => $driver->id,
+        'vehicle_id' => $vehicle->id,
+        'amount' => 17000,
+        'received_on' => today()->subDay()->toDateString(),
+    ]);
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(DailyReceipts::class)
+        ->set('amounts.'.dayKey(), '')
+        ->assertHasNoErrors();
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(ReceiptIndex::class)
+        ->assertViewHas('total', '17000.00')
+        ->assertViewHas('dayCount', 1)
+        ->assertSee('1 jour')
+        ->assertSee('17 000 FCFA');
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(RemittanceIndex::class)
+        ->assertViewHas('dueTotal', '12750.00')
+        ->assertDontSee(today()->format('d/m/Y'))
+        ->assertSee(today()->subDay()->format('d/m/Y'));
+});
+
+test('une erreur sur une ligne n\'empêche pas l\'enregistrement des autres jours', function () {
     $driver = Driver::factory()->create();
     $vehicle = Vehicle::factory()->create();
     assign($driver, $vehicle);
@@ -240,7 +290,8 @@ test('une erreur sur une ligne n\'enregistre aucune ligne', function () {
         ->call('save')
         ->assertHasErrors(['amounts.'.dayKey(today()->subDay()->toDateString())]);
 
-    expect(Receipt::query()->count())->toBe(0);
+    expect(Receipt::query()->count())->toBe(1)
+        ->and(Receipt::query()->firstOrFail()->amount)->toBe('17000.00');
 });
 
 test('les montants nuls ou négatifs sont refusés', function () {
@@ -248,13 +299,15 @@ test('les montants nuls ou négatifs sont refusés', function () {
     $vehicle = Vehicle::factory()->create();
     assign($driver, $vehicle);
 
-    foreach (['0', '-500'] as $value) {
-        Livewire::actingAs(User::factory()->create())
-            ->test(DailyReceipts::class)
-            ->set('amounts.'.dayKey(), $value)
-            ->call('save')
-            ->assertHasErrors(['amounts.'.dayKey()]);
-    }
+    Livewire::actingAs(User::factory()->create())
+        ->test(DailyReceipts::class)
+        ->set('amounts.'.dayKey(), '0')
+        ->assertHasNoErrors();
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(DailyReceipts::class)
+        ->set('amounts.'.dayKey(), '-500')
+        ->assertHasErrors(['amounts.'.dayKey()]);
 
     expect(Receipt::query()->count())->toBe(0);
 });
@@ -291,6 +344,35 @@ test('le mois ne peut pas être dans le futur et la navigation s\'arrête au moi
         ->assertSee('Choisissez un mois valide')
         ->call('save')
         ->assertHasErrors('month');
+});
+
+test('une modification de montant est enregistrée dès la saisie et apparaît dans les recettes', function () {
+    $driver = Driver::factory()->create();
+    $vehicle = Vehicle::factory()->create();
+    assign($driver, $vehicle);
+
+    $receipt = Receipt::factory()->create([
+        'driver_id' => $driver->id,
+        'vehicle_id' => $vehicle->id,
+        'amount' => 17000,
+        'received_on' => today()->toDateString(),
+    ]);
+    $receipt->payments()->create(['method' => 'cash', 'amount' => 17000, 'paid_on' => today()->toDateString()]);
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(DailyReceipts::class)
+        ->set('driverId', (string) $driver->id)
+        ->set('amounts.'.dayKey(), '18000')
+        ->assertHasNoErrors()
+        ->assertSee('Recette mise à jour');
+
+    expect($receipt->refresh()->amount)->toBe('18000.00')
+        ->and($receipt->payments()->sum('amount'))->toEqual(18000);
+
+    Livewire::actingAs(User::factory()->create())
+        ->test(ReceiptIndex::class)
+        ->assertViewHas('total', '18000.00')
+        ->assertSee('18 000 FCFA');
 });
 
 test('un montant quitté est enregistré et alimente le cumul des recettes', function () {

@@ -35,6 +35,19 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function filterRole(string $role): void
+    {
+        $allowed = array_map(fn (UserRole $userRole): string => $userRole->value, UserRole::cases());
+        $this->role = $this->role === $role || ! in_array($role, $allowed, true) ? '' : $role;
+        $this->resetPage();
+    }
+
+    public function filterActive(string $active): void
+    {
+        $this->active = $this->active === $active || ! in_array($active, ['1', '0'], true) ? '' : $active;
+        $this->resetPage();
+    }
+
     public function resetFilters(): void
     {
         $this->search = '';
@@ -69,6 +82,13 @@ class Index extends Component
         return view('livewire.users.index', [
             'users' => $this->users(),
             'roles' => UserRole::cases(),
+            'totalCount' => User::query()->count(),
+            'activeCount' => User::query()->where('is_active', true)->count(),
+            'inactiveCount' => User::query()->where('is_active', false)->count(),
+            'adminCount' => User::query()->where('role', UserRole::Admin)->count(),
+            'managerCount' => User::query()->where('role', UserRole::Manager)->count(),
+            'accountantCount' => User::query()->where('role', UserRole::Accountant)->count(),
+            'filtersActive' => $this->search !== '' || $this->role !== '' || $this->active !== '',
         ]);
     }
 

@@ -3,7 +3,7 @@
         ['route' => 'home', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'home'],
         ['route' => 'drivers', 'label' => 'Chauffeurs', 'icon' => 'users', 'pattern' => 'drivers*'],
         ['route' => 'vehicles', 'label' => 'Véhicules', 'icon' => 'car', 'pattern' => ['vehicles*', 'assignments*']],
-        ['route' => 'trips', 'label' => 'Courses', 'icon' => 'pin', 'pattern' => 'trips*'],
+        // ['route' => 'trips', 'label' => 'Courses', 'icon' => 'pin', 'pattern' => 'trips*'],
         ['route' => 'finance', 'label' => 'Finances', 'icon' => 'wallet', 'pattern' => 'finance*'],
         ['route' => 'reports', 'label' => 'Rapports', 'icon' => 'chart', 'pattern' => 'reports*'],
         ['route' => 'utilisateur', 'label' => 'Utilisateurs', 'icon' => 'user', 'pattern' => 'utilisateur*', 'admin' => true],

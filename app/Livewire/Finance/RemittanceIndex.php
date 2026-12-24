@@ -45,7 +45,10 @@ class RemittanceIndex extends Component
         $end = $range['to']->toDateString();
         $driverId = $this->driverId !== '' ? (int) $this->driverId : null;
         $vehicleId = $this->vehicleId !== '' ? (int) $this->vehicleId : null;
-        $days = RemittanceLedger::days($start, $end, $driverId, $vehicleId);
+        $days = array_values(array_filter(
+            RemittanceLedger::days($start, $end, $driverId, $vehicleId),
+            fn (array $day): bool => RevenueSplit::cents($day['receipt']) > 0 || RevenueSplit::cents($day['paid']) > 0,
+        ));
         $showDays = $range['from']->diffInDays($range['to']) <= 31;
 
         $dueCents = 0;

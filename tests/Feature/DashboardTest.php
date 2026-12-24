@@ -40,8 +40,10 @@ test('le tableau de bord résume la flotte et les flux du mois', function () {
         ->get(route('home'))
         ->assertOk()
         ->assertSee('Tableau de bord')
+        ->assertSee('ÉTAT DU PARC')
         ->assertSee('Disponibles')
         ->assertSee('En maintenance')
+        ->assertSee('ALERTES')
         ->assertSee('BZ-2040-KL');
 
     Livewire::actingAs($user)

@@ -23,7 +23,8 @@ test('seul un administrateur gère les utilisateurs', function () {
     $this->actingAs($admin)
         ->get(route('utilisateur'))
         ->assertOk()
-        ->assertSee('Utilisateurs');
+        ->assertSee('Utilisateurs')
+        ->assertSee('SUIVI DES UTILISATEURS');
 });
 
 test('un administrateur crée un compte', function () {
