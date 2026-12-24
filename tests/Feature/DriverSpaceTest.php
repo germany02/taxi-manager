@@ -1,21 +1,35 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Livewire\Auth\ChangeAccessCode;
+use App\Livewire\Auth\Login;
+use App\Livewire\Drivers\Show;
 use App\Livewire\DriverSpace;
-use App\Livewire\Users\Form;
 use App\Models\Driver;
 use App\Models\Receipt;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\DriverAccess;
 use Livewire\Livewire;
 
 function driverUser(?Driver $driver = null): User
 {
-    $driver ??= Driver::factory()->create();
+    $owner = User::factory()->create(['role' => UserRole::Owner]);
+    $owner->update(['owner_id' => $owner->id]);
+    $driver ??= Driver::factory()->create(['owner_id' => $owner->id]);
+
+    if ($driver->owner_id === null) {
+        $driver->update(['owner_id' => $owner->id]);
+    }
+
+    Receipt::query()->where('driver_id', $driver->id)->update(['owner_id' => $driver->owner_id]);
+    Vehicle::query()->whereIn('id', Receipt::query()->where('driver_id', $driver->id)->pluck('vehicle_id'))->update(['owner_id' => $driver->owner_id]);
 
     return User::factory()->create([
         'role' => UserRole::Driver,
         'driver_id' => $driver->id,
+        'owner_id' => $driver->owner_id,
+        'username' => 'chauffeur'.$driver->id,
     ]);
 }
 
@@ -161,59 +175,84 @@ test('un compte chauffeur sans fiche liée affiche un message', function () {
         ->assertSee('pas encore relié à une fiche chauffeur');
 });
 
-test('un administrateur crée un compte chauffeur relié à une fiche', function () {
+test('un administrateur active l\'accès d\'un chauffeur depuis sa fiche', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
-    $driver = Driver::factory()->create();
+    $owner = User::factory()->create(['role' => UserRole::Owner]);
+    $owner->update(['owner_id' => $owner->id]);
+    $driver = Driver::factory()->create(['owner_id' => $owner->id, 'email' => 'jean@acpe.cg']);
 
     Livewire::actingAs($admin)
-        ->test(Form::class)
-        ->set('name', 'Jean Mambouka')
-        ->set('email', 'jean@acpe.cg')
-        ->set('role', UserRole::Driver->value)
-        ->set('password', 'secret-pass')
-        ->set('password_confirmation', 'secret-pass')
-        ->call('save')
-        ->assertHasErrors(['driver_id' => 'required'])
-        ->set('driver_id', (string) $driver->id)
-        ->call('save')
+        ->test(Show::class, ['driver' => $driver])
+        ->call('activateAccess')
         ->assertHasNoErrors();
 
     $created = User::query()->where('email', 'jean@acpe.cg')->firstOrFail();
 
     expect($created->role)->toBe(UserRole::Driver)
-        ->and($created->driver_id)->toBe($driver->id);
+        ->and($created->driver_id)->toBe($driver->id)
+        ->and($created->owner_id)->toBe($owner->id);
 });
 
-test('une fiche chauffeur ne peut être liée qu\'à un seul compte', function () {
-    $admin = User::factory()->create(['role' => UserRole::Admin]);
-    $driver = Driver::factory()->create();
-    driverUser($driver);
+test('un chauffeur se connecte avec son e-mail et son code puis doit le changer', function () {
+    $owner = User::factory()->create(['role' => UserRole::Owner]);
+    $owner->update(['owner_id' => $owner->id]);
+    $driver = Driver::factory()->create(['owner_id' => $owner->id, 'email' => 'jean@acpe.cg']);
+    $code = DriverAccess::activate($driver);
 
-    Livewire::actingAs($admin)
-        ->test(Form::class)
-        ->set('name', 'Doublon')
-        ->set('email', 'doublon@acpe.cg')
-        ->set('role', UserRole::Driver->value)
-        ->set('driver_id', (string) $driver->id)
-        ->set('password', 'secret-pass')
-        ->set('password_confirmation', 'secret-pass')
+    Livewire::test(Login::class)
+        ->set('email', 'jean@acpe.cg')
+        ->set('password', $code)
+        ->call('authenticate')
+        ->assertRedirect(route('access.change'));
+
+    $this->assertAuthenticated();
+
+    $this->get(route('driver.space'))->assertRedirect(route('access.change'));
+
+    Livewire::actingAs(User::query()->where('email', 'jean@acpe.cg')->firstOrFail())
+        ->test(ChangeAccessCode::class)
+        ->set('current_code', $code)
+        ->set('password', 'nouveau-code')
+        ->set('password_confirmation', 'nouveau-code')
         ->call('save')
-        ->assertHasErrors(['driver_id' => 'unique']);
+        ->assertHasNoErrors()
+        ->assertRedirect(route('driver.space'));
+
+    expect(User::query()->where('email', 'jean@acpe.cg')->firstOrFail()->must_change_password)->toBeFalse();
 });
 
-test('changer un compte chauffeur en gestionnaire retire le lien avec la fiche', function () {
-    $admin = User::factory()->create(['role' => UserRole::Admin]);
-    $user = driverUser();
+test('le propriétaire peut réinitialiser, désactiver et réactiver l\'accès d\'un chauffeur', function () {
+    $owner = User::factory()->create(['role' => UserRole::Owner]);
+    $owner->update(['owner_id' => $owner->id]);
+    $driver = Driver::factory()->create(['owner_id' => $owner->id, 'email' => 'jean@acpe.cg']);
+    $firstCode = DriverAccess::activate($driver);
 
-    Livewire::actingAs($admin)
-        ->test(Form::class, ['user' => $user])
-        ->assertSet('driver_id', (string) $user->driver_id)
-        ->set('role', UserRole::Manager->value)
-        ->call('save')
+    $reset = Livewire::actingAs($owner)
+        ->test(Show::class, ['driver' => $driver])
+        ->call('resetAccess')
         ->assertHasNoErrors();
 
-    $user->refresh();
+    $secondCode = $reset->get('issuedCode');
+    $account = User::query()->where('driver_id', $driver->id)->firstOrFail();
 
-    expect($user->role)->toBe(UserRole::Manager)
-        ->and($user->driver_id)->toBeNull();
+    expect($secondCode)->not->toBe($firstCode)
+        ->and($account->must_change_password)->toBeTrue();
+
+    Livewire::test(Login::class)
+        ->set('email', 'jean@acpe.cg')
+        ->set('password', $firstCode)
+        ->call('authenticate')
+        ->assertHasErrors(['email']);
+
+    Livewire::actingAs($owner)
+        ->test(Show::class, ['driver' => $driver])
+        ->call('revokeAccess');
+
+    expect($account->fresh()->is_active)->toBeFalse();
+
+    Livewire::actingAs($owner)
+        ->test(Show::class, ['driver' => $driver])
+        ->call('reactivateAccess');
+
+    expect($account->fresh()->is_active)->toBeTrue();
 });

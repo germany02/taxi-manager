@@ -10,6 +10,14 @@
     @if (session('status'))
         <p class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</p>
     @endif
+    @if (session('access_code'))
+        <div class="rounded-2xl border border-[#F0E0A8] bg-[#FFF2CC] p-4 text-sm text-[#7A5B00]">
+            <p class="font-semibold">Code d'accès à communiquer</p>
+            <p class="mt-1">E-mail : {{ session('access_email') }}</p>
+            <p class="mt-1 text-lg font-semibold tracking-wide">{{ session('access_code') }}</p>
+            <p class="mt-2">Ce code ne sera plus affiché. Transmettez-le directement à la personne concernée.</p>
+        </div>
+    @endif
     @error('account')
         <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</p>
     @enderror
@@ -26,9 +34,9 @@
             <p class="mt-1 text-sm text-[#1F7A45]/80">Peuvent se connecter</p>
         </article>
         <article class="rounded-2xl border border-[#B7D4F0] bg-[#E7F3FF] p-4 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Administrateurs</p>
-            <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ $adminCount }}</p>
-            <p class="mt-1 text-sm text-[#14538C]/80">Gèrent les comptes</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">{{ $isAdmin ? 'Propriétaires' : 'Comptables' }}</p>
+            <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ $isAdmin ? $ownerCount : $accountantCount }}</p>
+            <p class="mt-1 text-sm text-[#14538C]/80">{{ $isAdmin ? 'Espaces indépendants' : 'Suivi financier' }}</p>
         </article>
         <article @class([
             'rounded-2xl border p-4 shadow-sm',
@@ -66,6 +74,7 @@
                 'bg-[#163a6b] text-white' => $role === '',
                 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50' => $role !== '',
             ])>Tous</button>
+            @if ($isAdmin)
             <button type="button" wire:click="filterRole('admin')" @class([
                 'rounded-full px-3.5 py-1.5 text-sm font-medium',
                 'bg-[#163a6b] text-white' => $role === 'admin',
@@ -74,6 +83,15 @@
                 Administrateurs
                 <span class="ml-1 text-xs opacity-80">{{ $adminCount }}</span>
             </button>
+            <button type="button" wire:click="filterRole('owner')" @class([
+                'rounded-full px-3.5 py-1.5 text-sm font-medium',
+                'bg-[#163a6b] text-white' => $role === 'owner',
+                'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50' => $role !== 'owner',
+            ])>
+                Propriétaires
+                <span class="ml-1 text-xs opacity-80">{{ $ownerCount }}</span>
+            </button>
+            @endif
             <button type="button" wire:click="filterRole('manager')" @class([
                 'rounded-full px-3.5 py-1.5 text-sm font-medium',
                 'bg-[#163a6b] text-white' => $role === 'manager',
@@ -89,6 +107,14 @@
             ])>
                 Comptables
                 <span class="ml-1 text-xs opacity-80">{{ $accountantCount }}</span>
+            </button>
+            <button type="button" wire:click="filterRole('driver')" @class([
+                'rounded-full px-3.5 py-1.5 text-sm font-medium',
+                'bg-[#163a6b] text-white' => $role === 'driver',
+                'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50' => $role !== 'driver',
+            ])>
+                Chauffeurs
+                <span class="ml-1 text-xs opacity-80">{{ $driverCount }}</span>
             </button>
             <button type="button" wire:click="filterActive('1')" @class([
                 'rounded-full px-3.5 py-1.5 text-sm font-medium',
@@ -122,7 +148,7 @@
                 <thead>
                     <tr class="bg-[#14538C] text-xs font-semibold uppercase tracking-wide text-white">
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Nom</th>
-                        <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">E-mail</th>
+                        <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Identifiant</th>
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Profil</th>
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">État</th>
                         <th class="border border-[#B7B7B7] px-2.5 py-3"></th>
@@ -132,7 +158,7 @@
                     @forelse ($users as $user)
                         <tr class="bg-white">
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 font-medium text-slate-800">{{ $user->name }}</td>
-                            <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-slate-700">{{ $user->email }}</td>
+                            <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-slate-700">{{ $user->username ?: $user->email }}</td>
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-slate-700">{{ $user->role->label() }}</td>
                             <td class="border border-[#B7B7B7] px-2.5 py-2.5">
                                 <span @class([
@@ -144,8 +170,13 @@
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-right">
                                 <div class="flex flex-nowrap justify-end gap-3">
                                     <a href="{{ route('utilisateur.edit', $user) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
+                                    @if ($user->usesAccessCode())
+                                        <button type="button" wire:click="resetAccessCode({{ $user->id }})" wire:confirm="Générer un nouveau code pour {{ $user->name }} ?" class="font-medium text-[#14538C] hover:underline">Réinitialiser</button>
+                                    @endif
                                     @if ($user->is_active)
                                         <button type="button" wire:click="deactivate({{ $user->id }})" wire:confirm="Désactiver le compte de {{ $user->name }} ?" class="font-medium text-[#9E1B1B] hover:underline">Désactiver</button>
+                                    @else
+                                        <button type="button" wire:click="reactivate({{ $user->id }})" class="font-medium text-[#1F7A45] hover:underline">Réactiver</button>
                                     @endif
                                 </div>
                             </td>

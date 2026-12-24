@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOwner;
 use App\Services\RemittanceLedger;
 use App\Services\RevenueSplit;
 use Database\Factories\ReceiptFactory;
@@ -14,6 +15,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $owner_id
  * @property int|null $driver_id
  * @property int|null $vehicle_id
  * @property string $amount
@@ -25,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $collected_amount
  */
 #[Fillable([
+    'owner_id',
     'driver_id',
     'vehicle_id',
     'amount',
@@ -36,7 +39,7 @@ use Illuminate\Support\Carbon;
 class Receipt extends Model
 {
     /** @use HasFactory<ReceiptFactory> */
-    use HasFactory;
+    use BelongsToOwner, HasFactory;
 
     protected static function booted(): void
     {

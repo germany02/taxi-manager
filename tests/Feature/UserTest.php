@@ -29,14 +29,15 @@ test('seul un administrateur gère les utilisateurs', function () {
 
 test('un administrateur crée un compte', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $owner = User::factory()->create(['role' => UserRole::Owner]);
+    $owner->update(['owner_id' => $owner->id]);
 
     Livewire::actingAs($admin)
         ->test(Form::class)
         ->set('name', 'Aline Koumba')
         ->set('email', 'aline@acpe.cg')
         ->set('role', UserRole::Accountant->value)
-        ->set('password', 'secret-pass')
-        ->set('password_confirmation', 'secret-pass')
+        ->set('owner_id', (string) $owner->id)
         ->call('save')
         ->assertHasNoErrors()
         ->assertRedirect(route('utilisateur'));
@@ -44,7 +45,11 @@ test('un administrateur crée un compte', function () {
     $created = User::query()->where('email', 'aline@acpe.cg')->firstOrFail();
 
     expect($created->role)->toBe(UserRole::Accountant)
-        ->and($created->is_active)->toBeTrue();
+        ->and($created->owner_id)->toBe($owner->id)
+        ->and($created->is_active)->toBeTrue()
+        ->and($created->must_change_password)->toBeTrue()
+        ->and($created->canWriteFinance())->toBeFalse()
+        ->and(session('access_code'))->not->toBeEmpty();
 });
 
 test('un administrateur ne peut pas désactiver son propre compte', function () {

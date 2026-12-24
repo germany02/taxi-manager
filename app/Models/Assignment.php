@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOwner;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,15 +10,18 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $owner_id
  * @property int $driver_id
  * @property int $vehicle_id
  * @property Carbon $started_on
  * @property Carbon|null $ended_on
  * @property string|null $daily_amount
  */
-#[Fillable(['driver_id', 'vehicle_id', 'started_on', 'ended_on', 'daily_amount'])]
+#[Fillable(['owner_id', 'driver_id', 'vehicle_id', 'started_on', 'ended_on', 'daily_amount'])]
 class Assignment extends Model
 {
+    use BelongsToOwner;
+
     /**
      * @return array<string, string>
      */

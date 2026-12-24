@@ -6,7 +6,9 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
             @include('livewire.finance.partials.nav')
-            <a href="{{ route('finance.expenses.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouvelle dépense</a>
+            @if (auth()->user()?->canWriteFinance())
+                <a href="{{ route('finance.expenses.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouvelle dépense</a>
+            @endif
         </div>
     </div>
 
@@ -99,7 +101,9 @@
                             <td class="whitespace-nowrap border border-[#B7B7B7] bg-[#FDECEC] px-3 py-2.5 text-right font-semibold text-[#9E1B1B]">{{ \App\Services\RevenueSplit::money($expense->amount) }}</td>
                             <td class="border border-[#B7B7B7] px-3 py-2.5 text-[#1D4ED8]">{{ $expense->label ?: '—' }}</td>
                             <td class="border border-[#B7B7B7] px-3 py-2.5 text-right">
-                                <a href="{{ route('finance.expenses.edit', $expense) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
+                                @if (auth()->user()?->canWriteFinance())
+                                    <a href="{{ route('finance.expenses.edit', $expense) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
+                                @endif
                             </td>
                         </tr>
                     @empty

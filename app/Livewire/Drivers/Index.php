@@ -44,6 +44,8 @@ class Index extends Component
 
     public function deactivate(int $driverId): void
     {
+        abort_unless(auth()->user()?->canWriteFleet(), 403);
+
         $driver = Driver::query()->findOrFail($driverId);
         $driver->update(['status' => DriverStatus::Unavailable]);
 
@@ -76,9 +78,12 @@ class Index extends Component
     private function drivers(): LengthAwarePaginator
     {
         return $this->baseQuery()
-            ->with(['assignments' => function ($query): void {
-                $query->whereNull('ended_on')->with('vehicle');
-            }])
+            ->with([
+                'account',
+                'assignments' => function ($query): void {
+                    $query->whereNull('ended_on')->with('vehicle');
+                },
+            ])
             ->when($this->status !== '', fn (Builder $query) => $query->where('status', $this->status))
             ->orderBy('last_name')
             ->orderBy('first_name')

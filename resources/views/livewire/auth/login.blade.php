@@ -33,7 +33,7 @@
             </div>
 
             <h2 class="text-2xl font-semibold text-slate-900">Connexion</h2>
-            <p class="mt-2 text-sm text-slate-500">Saisissez vos identifiants pour ouvrir votre session.</p>
+            <p class="mt-2 text-sm text-slate-500">Saisissez votre adresse e-mail et votre mot de passe ou code d'accès.</p>
 
             <form wire:submit="authenticate" class="mt-8 space-y-5">
                 <div>
@@ -52,7 +52,7 @@
                 </div>
 
                 <div>
-                    <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Mot de passe</label>
+                    <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Mot de passe ou code d'accès</label>
                     <input
                         id="password"
                         type="password"

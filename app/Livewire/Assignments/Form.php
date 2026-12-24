@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Assignments;
 
+use App\Livewire\Concerns\EnsuresFleetWrite;
 use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Vehicle;
@@ -12,6 +13,8 @@ use Livewire\Component;
 
 class Form extends Component
 {
+    use EnsuresFleetWrite;
+
     public ?int $assignmentId = null;
 
     public string $driver_id = '';

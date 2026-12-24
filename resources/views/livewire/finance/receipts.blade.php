@@ -6,8 +6,10 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
             @include('livewire.finance.partials.nav')
-            <a href="{{ route('finance.receipts.daily') }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Saisie du mois</a>
-            <a href="{{ route('finance.receipts.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouvelle recette</a>
+            @if (auth()->user()?->canWriteFinance())
+                <a href="{{ route('finance.receipts.daily') }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Saisie du mois</a>
+                <a href="{{ route('finance.receipts.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouvelle recette</a>
+            @endif
         </div>
     </div>
 

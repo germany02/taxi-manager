@@ -34,8 +34,10 @@ test('un visiteur est renvoyé vers la connexion', function () {
 });
 
 test('un chauffeur n\'accède pas à la saisie du jour', function () {
-    $driver = Driver::factory()->create();
-    $user = User::factory()->create(['role' => UserRole::Driver, 'driver_id' => $driver->id]);
+    $owner = User::factory()->create(['role' => UserRole::Owner]);
+    $owner->update(['owner_id' => $owner->id]);
+    $driver = Driver::factory()->create(['owner_id' => $owner->id]);
+    $user = User::factory()->create(['role' => UserRole::Driver, 'driver_id' => $driver->id, 'owner_id' => $owner->id]);
 
     $this->actingAs($user)->get(route('finance.receipts.daily'))->assertRedirect(route('driver.space'));
 });
@@ -416,10 +418,12 @@ test('les totaux et parts se calculent pendant la saisie', function () {
 });
 
 test('une recette saisie ici alimente l\'espace du chauffeur', function () {
-    $driver = Driver::factory()->create();
-    $vehicle = Vehicle::factory()->create();
+    $owner = User::factory()->create(['role' => UserRole::Owner]);
+    $owner->update(['owner_id' => $owner->id]);
+    $driver = Driver::factory()->create(['owner_id' => $owner->id]);
+    $vehicle = Vehicle::factory()->create(['owner_id' => $owner->id]);
     assign($driver, $vehicle);
-    $account = User::factory()->create(['role' => UserRole::Driver, 'driver_id' => $driver->id]);
+    $account = User::factory()->create(['role' => UserRole::Driver, 'driver_id' => $driver->id, 'owner_id' => $owner->id]);
 
     Livewire::actingAs(User::factory()->create())
         ->test(DailyReceipts::class)

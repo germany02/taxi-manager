@@ -4,6 +4,7 @@ namespace App\Livewire\Finance;
 
 use App\Enums\ExpenseBearer;
 use App\Enums\ExpenseCategory;
+use App\Livewire\Concerns\EnsuresFinanceWrite;
 use App\Models\Expense;
 use App\Models\Vehicle;
 use Illuminate\Contracts\View\View;
@@ -12,6 +13,8 @@ use Livewire\Component;
 
 class ExpenseForm extends Component
 {
+    use EnsuresFinanceWrite;
+
     public ?int $expenseId = null;
 
     public string $vehicle_id = '';

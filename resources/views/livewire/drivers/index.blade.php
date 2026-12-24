@@ -6,7 +6,9 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('assignments') }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Affectations</a>
-            <a href="{{ route('drivers.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Ajouter un chauffeur</a>
+            @if (auth()->user()?->canWriteFleet())
+                <a href="{{ route('drivers.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Ajouter un chauffeur</a>
+            @endif
         </div>
     </div>
 
@@ -111,6 +113,7 @@
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Permis</th>
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Véhicule</th>
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Statut</th>
+                        <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Accès</th>
                         <th class="border border-[#B7B7B7] px-2.5 py-3"></th>
                     </tr>
                 </thead>
@@ -150,28 +153,39 @@
                             <td class="border border-[#B7B7B7] px-2.5 py-2.5">
                                 <x-driver-status :status="$driver->status" />
                             </td>
+                            <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-slate-700">
+                                @if (! $driver->account)
+                                    Aucun accès
+                                @elseif ($driver->account->is_active)
+                                    Accès actif
+                                @else
+                                    Accès désactivé
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-right">
                                 <div class="flex flex-nowrap justify-end gap-3">
                                     <a href="{{ route('drivers.show', $driver) }}" class="font-medium text-[#14538C] hover:underline">Voir</a>
+                                    @if (auth()->user()?->canWriteFleet())
                                     <a href="{{ route('drivers.edit', $driver) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
                                     @if ($driver->status !== \App\Enums\DriverStatus::Unavailable)
                                         <button type="button" wire:click="deactivate({{ $driver->id }})" wire:confirm="Désactiver la fiche de {{ $driver->fullName() }} ?" class="font-medium text-[#9E1B1B] hover:underline">
                                             Désactiver
                                         </button>
                                     @endif
+                                    @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="border border-[#B7B7B7] px-4 py-10 text-center text-slate-500">Aucun chauffeur ne correspond à cette recherche.</td>
+                            <td colspan="8" class="border border-[#B7B7B7] px-4 py-10 text-center text-slate-500">Aucun chauffeur ne correspond à cette recherche.</td>
                         </tr>
                     @endforelse
                 </tbody>
                 @if ($drivers->total() > 0)
                     <tfoot>
                         <tr class="bg-[#092849] text-sm font-semibold text-white">
-                            <td class="border border-[#B7B7B7] px-2.5 py-3" colspan="7">
+                            <td class="border border-[#B7B7B7] px-2.5 py-3" colspan="8">
                                 {{ $drivers->total() }} chauffeur{{ $drivers->total() > 1 ? 's' : '' }}
                                 · affichage de {{ $drivers->firstItem() }} à {{ $drivers->lastItem() }}
                             </td>

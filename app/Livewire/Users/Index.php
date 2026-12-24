@@ -4,6 +4,7 @@ namespace App\Livewire\Users;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\StaffAccess;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,15 @@ class Index extends Component
     public string $role = '';
 
     public string $active = '';
+
+    public function mount(): void
+    {
+        $actor = auth()->user();
+
+        if (! $actor instanceof User || ! $actor->canManageUsers()) {
+            abort(403);
+        }
+    }
 
     public function updatedSearch(): void
     {
@@ -58,7 +68,7 @@ class Index extends Component
 
     public function deactivate(int $userId): void
     {
-        $user = User::query()->findOrFail($userId);
+        $user = $this->managedUsers()->whereKey($userId)->firstOrFail();
 
         if ($user->is(auth()->user())) {
             $this->addError('account', 'Vous ne pouvez pas désactiver votre propre compte.');
@@ -77,19 +87,60 @@ class Index extends Component
         session()->flash('status', 'Le compte de '.$user->name.' est désactivé.');
     }
 
+    public function reactivate(int $userId): void
+    {
+        $user = $this->managedUsers()->whereKey($userId)->firstOrFail();
+        $user->update(['is_active' => true]);
+
+        session()->flash('status', 'Le compte de '.$user->name.' est réactivé.');
+    }
+
+    public function resetAccessCode(int $userId): void
+    {
+        $user = $this->managedUsers()->whereKey($userId)->firstOrFail();
+
+        abort_unless($user->usesAccessCode(), 403);
+
+        $code = StaffAccess::reset($user);
+
+        session()->flash('status', 'Un nouveau code d\'accès a été généré pour '.$user->name.'.');
+        session()->flash('access_code', $code);
+        session()->flash('access_email', $user->email);
+    }
+
     public function render(): View
     {
+        $base = $this->managedUsers();
+
         return view('livewire.users.index', [
             'users' => $this->users(),
             'roles' => UserRole::cases(),
-            'totalCount' => User::query()->count(),
-            'activeCount' => User::query()->where('is_active', true)->count(),
-            'inactiveCount' => User::query()->where('is_active', false)->count(),
-            'adminCount' => User::query()->where('role', UserRole::Admin)->count(),
-            'managerCount' => User::query()->where('role', UserRole::Manager)->count(),
-            'accountantCount' => User::query()->where('role', UserRole::Accountant)->count(),
+            'totalCount' => (clone $base)->count(),
+            'activeCount' => (clone $base)->where('is_active', true)->count(),
+            'inactiveCount' => (clone $base)->where('is_active', false)->count(),
+            'adminCount' => (clone $base)->where('role', UserRole::Admin)->count(),
+            'ownerCount' => (clone $base)->where('role', UserRole::Owner)->count(),
+            'managerCount' => (clone $base)->where('role', UserRole::Manager)->count(),
+            'accountantCount' => (clone $base)->where('role', UserRole::Accountant)->count(),
+            'driverCount' => (clone $base)->where('role', UserRole::Driver)->count(),
             'filtersActive' => $this->search !== '' || $this->role !== '' || $this->active !== '',
+            'isAdmin' => auth()->user() instanceof User && auth()->user()->isAdmin(),
         ]);
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function managedUsers(): Builder
+    {
+        $actor = auth()->user();
+        $query = User::query();
+
+        if ($actor instanceof User && $actor->isOwner()) {
+            $query->where('owner_id', $actor->id)->where('role', '!=', UserRole::Owner);
+        }
+
+        return $query;
     }
 
     /**
@@ -97,12 +148,13 @@ class Index extends Component
      */
     private function users(): LengthAwarePaginator
     {
-        return User::query()
+        return $this->managedUsers()
             ->when($this->search !== '', function (Builder $query): void {
                 $term = '%'.$this->search.'%';
                 $query->where(function (Builder $query) use ($term): void {
                     $query->where('name', 'like', $term)
-                        ->orWhere('email', 'like', $term);
+                        ->orWhere('email', 'like', $term)
+                        ->orWhere('username', 'like', $term);
                 });
             })
             ->when($this->role !== '', fn (Builder $query) => $query->where('role', $this->role))

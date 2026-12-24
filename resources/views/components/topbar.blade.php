@@ -36,6 +36,9 @@
                     <p class="px-2 py-1.5 text-sm font-medium text-slate-800">{{ auth()->user()->name }}</p>
                     <p class="px-2 text-xs text-slate-500">{{ auth()->user()->email }}</p>
                     <p class="px-2 pb-2 text-xs text-slate-400">{{ auth()->user()->role->label() }}</p>
+                    @if (auth()->user()->usesAccessCode())
+                        <a href="{{ route('access.change') }}" class="mb-1 block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">Changer mon code</a>
+                    @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="w-full rounded-lg px-2 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">

@@ -4,7 +4,9 @@
             <h1 class="text-2xl font-semibold text-slate-900">Affectations</h1>
             <p class="mt-1 text-sm text-slate-500">Véhicule confié au chauffeur, période et versement journalier convenu.</p>
         </div>
-        <a href="{{ route('assignments.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouvelle affectation</a>
+        @if (auth()->user()?->canWriteFleet())
+            <a href="{{ route('assignments.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouvelle affectation</a>
+        @endif
     </div>
 
     @if (session('status'))
@@ -162,11 +164,13 @@
                             </td>
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-right">
                                 <div class="flex flex-nowrap justify-end gap-3">
+                                    @if (auth()->user()?->canWriteFleet())
                                     <a href="{{ route('assignments.edit', $assignment) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
+                                    @endif
                                     @if ($situation === 'En cours')
                                         <a href="{{ route('finance.remittances', ['chauffeur' => $assignment->driver_id, 'vehicule' => $assignment->vehicle_id]) }}" class="font-medium text-[#14538C] hover:underline">Versements</a>
                                     @endif
-                                    @if ($assignment->isCurrent() && $assignment->started_on->lte(today()))
+                                    @if (auth()->user()?->canWriteFleet() && $assignment->isCurrent() && $assignment->started_on->lte(today()))
                                         <button type="button" wire:click="close({{ $assignment->id }})" wire:confirm="Clôturer l'affectation de {{ $assignment->driver?->fullName() }} au {{ today()->format('d/m/Y') }} ?" class="font-medium text-[#9E1B1B] hover:underline">
                                             Clôturer
                                         </button>

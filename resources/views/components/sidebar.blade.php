@@ -1,20 +1,27 @@
 @php
-    $links = [
-        ['route' => 'home', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'home'],
-        ['route' => 'drivers', 'label' => 'Chauffeurs', 'icon' => 'users', 'pattern' => 'drivers*'],
-        ['route' => 'vehicles', 'label' => 'Véhicules', 'icon' => 'car', 'pattern' => ['vehicles*', 'assignments*']],
-        // ['route' => 'trips', 'label' => 'Courses', 'icon' => 'pin', 'pattern' => 'trips*'],
-        ['route' => 'finance', 'label' => 'Finances', 'icon' => 'wallet', 'pattern' => 'finance*'],
-        ['route' => 'reports', 'label' => 'Rapports', 'icon' => 'chart', 'pattern' => 'reports*'],
-        ['route' => 'utilisateur', 'label' => 'Utilisateurs', 'icon' => 'user', 'pattern' => 'utilisateur*', 'admin' => true],
-        ['route' => 'settings', 'label' => 'Paramètres', 'icon' => 'cog', 'pattern' => 'settings*'],
-    ];
+    $user = auth()->user();
+    $links = $user?->isDriver()
+        ? [
+            ['route' => 'driver.space', 'label' => 'Mon espace', 'icon' => 'home', 'pattern' => 'driver.space'],
+            ['route' => 'access.change', 'label' => 'Mon code', 'icon' => 'user', 'pattern' => 'access.change'],
+        ]
+        : [
+            ['route' => 'home', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'home'],
+            ['route' => 'drivers', 'label' => 'Chauffeurs', 'icon' => 'users', 'pattern' => 'drivers*'],
+            ['route' => 'vehicles', 'label' => 'Véhicules', 'icon' => 'car', 'pattern' => ['vehicles*', 'assignments*']],
+            ['route' => 'finance', 'label' => 'Finances', 'icon' => 'wallet', 'pattern' => 'finance*'],
+            ['route' => 'reports', 'label' => 'Rapports', 'icon' => 'chart', 'pattern' => 'reports*'],
+            ['route' => 'utilisateur', 'label' => 'Utilisateurs', 'icon' => 'user', 'pattern' => 'utilisateur*', 'users' => true],
+            ['route' => 'access.change', 'label' => 'Mon code', 'icon' => 'user', 'pattern' => 'access.change', 'code' => true],
+            ['route' => 'settings', 'label' => 'Paramètres', 'icon' => 'cog', 'pattern' => 'settings*'],
+        ];
 @endphp
 
 <aside class="fixed inset-y-0 left-0 z-40 flex w-64 max-lg:-translate-x-full flex-col bg-[#163a6b] text-white transition-transform peer-checked:max-lg:translate-x-0">
     <nav class="flex-1 space-y-1 px-3 py-5">
         @foreach ($links as $link)
-            @continue(($link['admin'] ?? false) && auth()->user()?->role !== \App\Enums\UserRole::Admin)
+            @continue(($link['users'] ?? false) && ! auth()->user()?->canManageUsers())
+            @continue(($link['code'] ?? false) && ! auth()->user()?->usesAccessCode())
             <a
                 href="{{ route($link['route']) }}"
                 @class([

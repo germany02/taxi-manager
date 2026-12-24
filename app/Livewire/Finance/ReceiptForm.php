@@ -3,6 +3,7 @@
 namespace App\Livewire\Finance;
 
 use App\Enums\PaymentMethod;
+use App\Livewire\Concerns\EnsuresFinanceWrite;
 use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Payment;
@@ -17,6 +18,8 @@ use Livewire\Component;
 
 class ReceiptForm extends Component
 {
+    use EnsuresFinanceWrite;
+
     public ?int $receiptId = null;
 
     public string $driver_id = '';

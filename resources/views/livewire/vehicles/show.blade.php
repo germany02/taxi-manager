@@ -10,8 +10,10 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('finance.expenses', ['vehicule' => $vehicle->id]) }}" class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Dépenses</a>
+            @if (auth()->user()?->canWriteFleet())
             <a href="{{ route('assignments.create', ['vehicule' => $vehicle->id]) }}" class="rounded-lg bg-[#2f6bff] px-4 py-2.5 text-sm font-semibold text-white">Affecter</a>
             <a href="{{ route('vehicles.edit', $vehicle) }}" class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Modifier</a>
+            @endif
         </div>
     </div>
 

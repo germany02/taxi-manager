@@ -61,6 +61,8 @@ class Index extends Component
 
     public function close(int $assignmentId): void
     {
+        abort_unless(auth()->user()?->canWriteFleet(), 403);
+
         $assignment = Assignment::query()->with(['driver', 'vehicle'])->findOrFail($assignmentId);
         $end = today()->toDateString();
 

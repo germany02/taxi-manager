@@ -3,15 +3,19 @@
 namespace App\Models;
 
 use App\Enums\DriverStatus;
+use App\Models\Concerns\BelongsToOwner;
 use Database\Factories\DriverFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $owner_id
  * @property string $first_name
  * @property string $last_name
  * @property string $phone
@@ -25,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property DriverStatus $status
  */
 #[Fillable([
+    'owner_id',
     'first_name',
     'last_name',
     'phone',
@@ -40,7 +45,7 @@ use Illuminate\Support\Carbon;
 class Driver extends Model
 {
     /** @use HasFactory<DriverFactory> */
-    use HasFactory;
+    use BelongsToOwner, HasFactory;
 
     /**
      * @return array<string, string>
@@ -70,6 +75,30 @@ class Driver extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);
+    }
+
+    /**
+     * @return HasMany<DriverBonus, $this>
+     */
+    public function bonuses(): HasMany
+    {
+        return $this->hasMany(DriverBonus::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /**
+     * @return HasOne<User, $this>
+     */
+    public function account(): HasOne
+    {
+        return $this->hasOne(User::class);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ExpenseBearer;
 use App\Enums\ExpenseCategory;
+use App\Models\Concerns\BelongsToOwner;
 use Database\Factories\ExpenseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $owner_id
  * @property int|null $vehicle_id
  * @property string $amount
  * @property ExpenseCategory $category
@@ -20,11 +22,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon $spent_on
  * @property string|null $label
  */
-#[Fillable(['vehicle_id', 'amount', 'category', 'borne_by', 'spent_on', 'label'])]
+#[Fillable(['owner_id', 'vehicle_id', 'amount', 'category', 'borne_by', 'spent_on', 'label'])]
 class Expense extends Model
 {
     /** @use HasFactory<ExpenseFactory> */
-    use HasFactory;
+    use BelongsToOwner, HasFactory;
 
     protected static function booted(): void
     {

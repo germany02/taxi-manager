@@ -3,15 +3,18 @@
 namespace App\Models;
 
 use App\Enums\VehicleStatus;
+use App\Models\Concerns\BelongsToOwner;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $owner_id
  * @property string $plate
  * @property string $brand
  * @property string $model
@@ -21,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property VehicleStatus $status
  */
 #[Fillable([
+    'owner_id',
     'plate',
     'brand',
     'model',
@@ -32,7 +36,7 @@ use Illuminate\Support\Carbon;
 class Vehicle extends Model
 {
     /** @use HasFactory<VehicleFactory> */
-    use HasFactory;
+    use BelongsToOwner, HasFactory;
 
     /**
      * @return array<string, string>
@@ -76,5 +80,21 @@ class Vehicle extends Model
     public function trips(): HasMany
     {
         return $this->hasMany(Trip::class);
+    }
+
+    /**
+     * @return HasMany<Receipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(Receipt::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
     }
 }

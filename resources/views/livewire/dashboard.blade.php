@@ -5,7 +5,9 @@
             <p class="mt-1 text-sm text-slate-500">Effectifs, état du parc et flux d'argent.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{{ route('finance.receipts.daily') }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Saisie</a>
+            @if (auth()->user()?->canWriteFinance())
+                <a href="{{ route('finance.receipts.daily') }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Saisie</a>
+            @endif
             <a href="{{ route('finance') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Suivi financier</a>
         </div>
     </div>

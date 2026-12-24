@@ -6,7 +6,9 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
             @include('livewire.finance.partials.nav')
-            <a href="{{ route('finance.remittances.create', array_filter(['chauffeur' => $driverId ?: null, 'vehicule' => $vehicleId ?: null])) }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouveau versement</a>
+            @if (auth()->user()?->canWriteFinance())
+                <a href="{{ route('finance.remittances.create', array_filter(['chauffeur' => $driverId ?: null, 'vehicule' => $vehicleId ?: null])) }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Nouveau versement</a>
+            @endif
         </div>
     </div>
 
@@ -151,9 +153,11 @@
                                     @endif
                                 </td>
                                 <td class="border border-[#B7B7B7] px-2.5 py-2.5 text-right">
-                                    @unless ($day['future'])
+                                    @if (! $day['future'] && auth()->user()?->canWriteFinance())
                                         <a href="{{ route('finance.remittances.create', ['chauffeur' => $day['driver_id'], 'vehicule' => $day['vehicle_id'], 'jour' => $day['date']]) }}" class="font-medium text-[#14538C] hover:underline">Verser</a>
-                                    @endunless
+                                    @else
+                                        —
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -204,7 +208,9 @@
                             <td class="whitespace-nowrap border border-[#B7B7B7] bg-[#E5F7E9] px-3 py-2.5 text-right font-semibold text-[#1F7A45]">{{ \App\Services\RevenueSplit::money($remittance->amount) }}</td>
                             <td class="border border-[#B7B7B7] px-3 py-2.5 text-[#1D4ED8]">{{ $remittance->label ?: '—' }}</td>
                             <td class="border border-[#B7B7B7] px-3 py-2.5 text-right">
-                                <a href="{{ route('finance.remittances.edit', $remittance) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
+                                @if (auth()->user()?->canWriteFinance())
+                                    <a href="{{ route('finance.remittances.edit', $remittance) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
+                                @endif
                             </td>
                         </tr>
                     @empty

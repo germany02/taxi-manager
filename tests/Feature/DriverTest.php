@@ -44,6 +44,7 @@ test('une fiche chauffeur peut être créée puis consultée', function () {
         ->set('first_name', 'Serge')
         ->set('last_name', 'Bokoua')
         ->set('phone', '06 777 88 99')
+        ->set('email', 'serge.bokoua@acpe.cg')
         ->set('address', '15 avenue de la Paix')
         ->set('city', 'Talangaï')
         ->set('license_number', 'CG-PERM-00999')

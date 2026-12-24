@@ -6,9 +6,11 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('assignments') }}" class="inline-flex items-center justify-center rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">Affectations</a>
+            @if (auth()->user()?->canWriteFleet())
             <a href="{{ route('vehicles.create') }}" class="inline-flex items-center justify-center rounded-lg bg-[#2f6bff] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#2457d6]">
                 Ajouter un véhicule
             </a>
+            @endif
         </div>
     </div>
 
@@ -71,7 +73,9 @@
                             <td class="px-4 py-3">
                                 <div class="flex flex-nowrap gap-2">
                                     <a href="{{ route('vehicles.show', $vehicle) }}" class="whitespace-nowrap rounded-lg bg-[#2f6bff] px-2.5 py-1.5 text-xs font-semibold text-white">Voir</a>
+                                    @if (auth()->user()?->canWriteFleet())
                                     <a href="{{ route('vehicles.edit', $vehicle) }}" class="whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700">Modifier</a>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

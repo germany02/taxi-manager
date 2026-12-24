@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Finance;
 
+use App\Livewire\Concerns\EnsuresFinanceWrite;
 use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Receipt;
@@ -14,6 +15,8 @@ use Livewire\Component;
 
 class RemittanceForm extends Component
 {
+    use EnsuresFinanceWrite;
+
     public ?int $remittanceId = null;
 
     public string $driver_id = '';

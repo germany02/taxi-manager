@@ -36,6 +36,26 @@ test('des identifiants incorrects sont refusés', function () {
     $this->assertGuest();
 });
 
+test('les tentatives de connexion sont limitées', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 5) as $attempt) {
+        Livewire::test(Login::class)
+            ->set('email', $user->email)
+            ->set('password', 'mauvais-mot-de-passe')
+            ->call('authenticate')
+            ->assertHasErrors(['email']);
+    }
+
+    Livewire::test(Login::class)
+        ->set('email', $user->email)
+        ->set('password', 'password')
+        ->call('authenticate')
+        ->assertHasErrors(['email']);
+
+    $this->assertGuest();
+});
+
 test('un utilisateur peut ouvrir une session', function () {
     $user = User::factory()->create();
 

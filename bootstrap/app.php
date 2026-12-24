@@ -2,6 +2,13 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAdministrator;
+use App\Http\Middleware\EnsureCanManageUsers;
+use App\Http\Middleware\EnsureCanWriteFinance;
+use App\Http\Middleware\EnsureCanWriteFleet;
+use App\Http\Middleware\EnsureDriver;
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsureStaff;
+use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,9 +24,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active' => EnsureAccountIsActive::class,
             'admin' => EnsureAdministrator::class,
+            'driver' => EnsureDriver::class,
+            'staff' => EnsureStaff::class,
+            'users.manage' => EnsureCanManageUsers::class,
+            'fleet' => EnsureCanWriteFleet::class,
+            'finance.write' => EnsureCanWriteFinance::class,
+            'password.changed' => EnsurePasswordChanged::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('login'));
-        $middleware->redirectUsersTo(fn () => route('home'));
+        $middleware->redirectUsersTo(function () {
+            $user = auth()->user();
+
+            return $user instanceof User ? route($user->homeRoute()) : route('home');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

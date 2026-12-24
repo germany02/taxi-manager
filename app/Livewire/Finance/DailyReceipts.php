@@ -3,6 +3,7 @@
 namespace App\Livewire\Finance;
 
 use App\Enums\PaymentMethod;
+use App\Livewire\Concerns\EnsuresFinanceWrite;
 use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Expense;
@@ -29,6 +30,8 @@ use Livewire\Component;
  */
 class DailyReceipts extends Component
 {
+    use EnsuresFinanceWrite;
+
     public string $month = '';
 
     public string $driverId = '';

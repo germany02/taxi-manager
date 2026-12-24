@@ -3,14 +3,25 @@
 namespace App\Livewire\Vehicles;
 
 use App\Enums\VehicleStatus;
+use App\Livewire\Concerns\EnsuresFleetWrite;
+use App\Models\Expense;
+use App\Models\Receipt;
+use App\Models\Remittance;
+use App\Models\Trip;
+use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\AccessScope;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Form extends Component
 {
+    use EnsuresFleetWrite;
+
     public ?int $vehicleId = null;
+
+    public string $owner_id = '';
 
     public string $plate = '';
 
@@ -35,6 +46,7 @@ class Form extends Component
         }
 
         $this->vehicleId = $vehicle->id;
+        $this->owner_id = $vehicle->owner_id !== null ? (string) $vehicle->owner_id : '';
         $this->plate = $vehicle->plate;
         $this->brand = $vehicle->brand;
         $this->model = $vehicle->model;
@@ -48,10 +60,12 @@ class Form extends Component
     {
         $validated = $this->validate($this->rules(), $this->messages());
         $validated['plate'] = strtoupper(trim($validated['plate']));
+        $validated['owner_id'] = $this->resolvedOwnerId();
 
         if ($this->vehicleId !== null) {
             $vehicle = Vehicle::query()->findOrFail($this->vehicleId);
             $vehicle->update($validated);
+            $this->syncOwnedRecords($vehicle);
             $message = 'Fiche véhicule mise à jour.';
         } else {
             $vehicle = Vehicle::query()->create($validated);
@@ -69,7 +83,8 @@ class Form extends Component
     private function rules(): array
     {
         return [
-            'plate' => ['required', 'string', 'max:20', Rule::unique('vehicles', 'plate')->ignore($this->vehicleId)],
+            'owner_id' => ['nullable', 'exists:users,id'],
+            'plate' => ['required', 'string', 'max:20', Rule::unique('vehicles', 'plate')->where(fn ($query) => $query->where('owner_id', $this->resolvedOwnerId()))->ignore($this->vehicleId)],
             'brand' => ['required', 'string', 'max:50'],
             'model' => ['required', 'string', 'max:50'],
             'year' => ['required', 'integer', 'min:1990', 'max:'.(now()->year + 1)],
@@ -104,6 +119,28 @@ class Form extends Component
         return view('livewire.vehicles.form', [
             'statuses' => VehicleStatus::cases(),
             'editing' => $this->vehicleId !== null,
+            'owners' => auth()->user() instanceof User && auth()->user()->isAdmin() ? AccessScope::owners() : collect(),
+            'canChooseOwner' => auth()->user() instanceof User && auth()->user()->isAdmin(),
         ]);
+    }
+
+    private function resolvedOwnerId(): ?int
+    {
+        $user = auth()->user();
+
+        if ($user instanceof User && ! $user->isAdmin()) {
+            return $user->owner_id;
+        }
+
+        return $this->owner_id !== '' ? (int) $this->owner_id : null;
+    }
+
+    private function syncOwnedRecords(Vehicle $vehicle): void
+    {
+        $vehicle->assignments()->update(['owner_id' => $vehicle->owner_id]);
+        Receipt::query()->where('vehicle_id', $vehicle->id)->update(['owner_id' => $vehicle->owner_id]);
+        Remittance::query()->where('vehicle_id', $vehicle->id)->update(['owner_id' => $vehicle->owner_id]);
+        Expense::query()->where('vehicle_id', $vehicle->id)->update(['owner_id' => $vehicle->owner_id]);
+        Trip::query()->where('vehicle_id', $vehicle->id)->update(['owner_id' => $vehicle->owner_id]);
     }
 }

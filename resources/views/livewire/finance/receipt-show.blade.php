@@ -13,7 +13,9 @@
             <h1 class="mt-2 text-2xl font-semibold text-slate-900">Recette du {{ $receipt->received_on->locale('fr')->isoFormat('D MMMM YYYY') }}</h1>
             <p class="mt-1 text-sm text-slate-500">{{ $receipt->driver?->fullName() }} · {{ $receipt->vehicle?->name() }} · {{ $receipt->vehicle?->plate }}</p>
         </div>
-        <a href="{{ route('finance.receipts.edit', $receipt) }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Modifier</a>
+        @if (auth()->user()?->canWriteFinance())
+            <a href="{{ route('finance.receipts.edit', $receipt) }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Modifier</a>
+        @endif
     </div>
 
     @if (session('status'))

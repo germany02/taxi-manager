@@ -1,7 +1,7 @@
 <nav class="flex flex-wrap gap-2">
     @foreach ([
         'finance' => 'Synthèse',
-        'finance.receipts.daily' => 'Saisie',
+        ...(! auth()->user()?->canWriteFinance() ? [] : ['finance.receipts.daily' => 'Saisie']),
         'finance.receipts' => 'Recettes',
         'finance.remittances' => 'Versements',
         'finance.expenses' => 'Dépenses',
