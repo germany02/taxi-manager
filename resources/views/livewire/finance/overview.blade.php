@@ -9,6 +9,7 @@
 
     @include('livewire.finance.partials.period')
 
+    @if (auth()->user()?->canViewReceipts())
     <section class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Recettes journalières</h2>
@@ -28,16 +29,18 @@
             <article class="rounded-2xl border border-[#E6D7A2] bg-[#FFF2CC] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Part totale des chauffeurs</p>
                 <p class="mt-2 text-2xl font-semibold text-[#7A5B00]">{{ \App\Services\RevenueSplit::money($summary->driverShares) }}</p>
-                <p class="mt-1 text-sm text-[#7A5B00]/80">25 % conservés par les chauffeurs</p>
+                <p class="mt-1 text-sm text-[#7A5B00]/80">{{ \App\Services\RevenueSplit::driverPercent() }} % conservés par les chauffeurs</p>
             </article>
             <article class="rounded-2xl border border-[#B7D4F0] bg-[#E7F3FF] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Part brute du propriétaire</p>
                 <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($summary->ownerShares) }}</p>
-                <p class="mt-1 text-sm text-[#14538C]/80">75 % issus des recettes</p>
+                <p class="mt-1 text-sm text-[#14538C]/80">{{ \App\Services\RevenueSplit::ownerPercent() }} % issus des recettes</p>
             </article>
         </div>
     </section>
+    @endif
 
+    @if (auth()->user()?->canViewRemittances())
     <section class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Versements au propriétaire</h2>
@@ -47,7 +50,7 @@
             <article class="rounded-2xl border border-[#B7D4F0] bg-[#E7F3FF] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Montant attendu</p>
                 <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($summary->due) }}</p>
-                <p class="mt-1 text-sm text-[#14538C]/80">75 % des recettes de la période</p>
+                <p class="mt-1 text-sm text-[#14538C]/80">{{ \App\Services\RevenueSplit::ownerPercent() }} % des recettes de la période</p>
             </article>
             <article class="rounded-2xl border border-[#B7B7B7] bg-white p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Montant réellement versé</p>
@@ -82,7 +85,9 @@
             </article>
         </div>
     </section>
+    @endif
 
+    @if (auth()->user()?->canViewExpenses())
     <section class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Dépenses du propriétaire</h2>
@@ -102,11 +107,13 @@
             <article class="rounded-2xl border border-[#B7E0C4] bg-[#E5F7E9] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#1F7A45]">Part nette restante</p>
                 <p class="mt-2 text-2xl font-semibold text-[#1F7A45]">{{ \App\Services\RevenueSplit::money($summary->ownerNet) }}</p>
-                <p class="mt-1 text-sm text-[#1F7A45]/80">Part 75 % moins dépenses du propriétaire</p>
+                <p class="mt-1 text-sm text-[#1F7A45]/80">Part {{ \App\Services\RevenueSplit::ownerPercent() }} % moins dépenses du propriétaire</p>
             </article>
         </div>
     </section>
+    @endif
 
+    @if (auth()->user()?->canViewReceipts())
     <div class="grid gap-4 lg:grid-cols-2">
         <div class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
             <div class="bg-[#092849] px-4 py-3 text-center text-base font-semibold tracking-wide text-white">
@@ -176,7 +183,9 @@
             </table>
         </div>
     </div>
+    @endif
 
+    @if (auth()->user()?->canViewExpenses())
     <div class="grid gap-4 lg:grid-cols-2">
         <div class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
             <div class="bg-[#092849] px-4 py-3 text-center text-base font-semibold tracking-wide text-white">
@@ -246,4 +255,5 @@
             </table>
         </div>
     </div>
+    @endif
 </div>

@@ -8,7 +8,6 @@ use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Expense;
 use App\Models\Receipt;
-use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\FinanceSummary;
 use App\Services\RevenueSplit;
@@ -27,7 +26,7 @@ test('la répartition est de 25 % pour le chauffeur et 75 % pour le propriétair
 });
 
 test('une recette enregistre les parts et les paiements', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create();
     $vehicle = Vehicle::factory()->create();
     Assignment::query()->create([
@@ -35,21 +34,26 @@ test('une recette enregistre les parts et les paiements', function () {
         'vehicle_id' => $vehicle->id,
         'started_on' => now()->subMonth()->toDateString(),
     ]);
+    $receipt = Receipt::factory()->create([
+        'driver_id' => $driver->id,
+        'vehicle_id' => $vehicle->id,
+        'amount' => 10000,
+        'received_on' => now()->toDateString(),
+    ]);
 
     Livewire::actingAs($user)
-        ->test(ReceiptForm::class)
-        ->set('driver_id', (string) $driver->id)
-        ->set('received_on', now()->toDateString())
+        ->test(ReceiptForm::class, ['receipt' => $receipt])
         ->set('amount', '20000')
         ->set('payments', [['method' => 'cash', 'amount' => '8000']])
         ->call('save')
         ->assertHasNoErrors()
         ->assertRedirect();
 
-    $receipt = Receipt::query()->firstOrFail();
+    $receipt->refresh()->load('payments');
 
     expect($receipt->driver_id)->toBe($driver->id)
         ->and($receipt->vehicle_id)->toBe($vehicle->id)
+        ->and($receipt->amount)->toBe('20000.00')
         ->and($receipt->driver_share)->toBe('5000.00')
         ->and($receipt->owner_share)->toBe('15000.00')
         ->and($receipt->payments)->toHaveCount(1)
@@ -57,7 +61,7 @@ test('une recette enregistre les parts et les paiements', function () {
 });
 
 test('un versement partiel laisse un reste sur les 75 % de la recette', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create();
     $vehicle = Vehicle::factory()->create();
     Assignment::query()->create([
@@ -85,6 +89,7 @@ test('un versement partiel laisse un reste sur les 75 % de la recette', function
 });
 
 test('les dépenses du propriétaire réduisent sa part nette sans toucher les 25 %', function () {
+    ownerUser();
     $driver = Driver::factory()->create();
     $vehicle = Vehicle::factory()->create();
     $receipt = Receipt::factory()->create([
@@ -124,7 +129,7 @@ test('les dépenses du propriétaire réduisent sa part nette sans toucher les 2
 test('les pages financières exigent une connexion et le rapport s\'exporte', function () {
     $this->get(route('finance'))->assertRedirect(route('login'));
 
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     $this->actingAs($user)
         ->get(route('finance'))

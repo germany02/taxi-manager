@@ -22,6 +22,8 @@
                 <p data-clock-time data-server-time="{{ now()->toIso8601String() }}" data-timezone="{{ config('app.timezone') }}" class="text-xs tabular-nums text-slate-400">{{ now()->format('H:i:s') }}</p>
             </div>
 
+            <livewire:alert-bell />
+
             <details data-user-menu class="relative">
                 <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pr-1 sm:pr-2">
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#dbeafe] text-sm font-semibold text-[#1d4ed8]">
@@ -35,11 +37,11 @@
                 <div class="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
                     <p class="px-2 py-1.5 text-sm font-medium text-slate-800">{{ auth()->user()->name }}</p>
                     <p class="px-2 text-xs text-slate-500">{{ auth()->user()->email }}</p>
-                    <p class="px-2 pb-2 text-xs text-slate-400">{{ auth()->user()->role->label() }}</p>
+                    <p class="px-2 pb-2 text-xs text-slate-400">{{ auth()->user()->roleLabel() }}</p>
                     @if (auth()->user()->usesAccessCode())
                         <a href="{{ route('access.change') }}" class="mb-1 block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">Changer mon code</a>
                     @endif
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}" data-confirm="Confirmer la déconnexion de Taxi Manager ?" data-confirm-title="Déconnexion" data-confirm-accept="Se déconnecter">
                         @csrf
                         <button type="submit" class="w-full rounded-lg px-2 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
                             Déconnexion

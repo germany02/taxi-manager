@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold text-slate-900">Utilisateurs</h1>
-            <p class="mt-1 text-sm text-slate-500">Comptes autorisés à se connecter, avec leur profil d'accès.</p>
+            <p class="mt-1 text-sm text-slate-500">{{ $isAdmin ? 'Comptes de la plateforme, des propriétaires et de votre propre espace.' : 'Comptes autorisés à se connecter, avec leur profil d\'accès.' }}</p>
         </div>
         <a href="{{ route('utilisateur.create') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Ajouter un utilisateur</a>
     </div>
@@ -159,7 +159,7 @@
                         <tr class="bg-white">
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 font-medium text-slate-800">{{ $user->name }}</td>
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-slate-700">{{ $user->username ?: $user->email }}</td>
-                            <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-slate-700">{{ $user->role->label() }}</td>
+                            <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-slate-700">{{ $user->roleLabel() }}</td>
                             <td class="border border-[#B7B7B7] px-2.5 py-2.5">
                                 <span @class([
                                     'rounded-full px-2.5 py-1 text-xs font-medium',
@@ -170,13 +170,13 @@
                             <td class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-2.5 text-right">
                                 <div class="flex flex-nowrap justify-end gap-3">
                                     <a href="{{ route('utilisateur.edit', $user) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
-                                    @if ($user->usesAccessCode())
-                                        <button type="button" wire:click="resetAccessCode({{ $user->id }})" wire:confirm="Générer un nouveau code pour {{ $user->name }} ?" class="font-medium text-[#14538C] hover:underline">Réinitialiser</button>
+                                    @if ($user->usesAccessCode() && auth()->user()?->hasOwnSpace() && $user->owner_id === auth()->id())
+                                        <button type="button" wire:click="resetAccessCode({{ $user->id }})" data-confirm="Générer un nouveau code pour {{ $user->name }} ?" data-confirm-title="Réinitialisation" data-confirm-accept="Générer un nouveau code" class="font-medium text-[#14538C] hover:underline">Réinitialiser</button>
                                     @endif
                                     @if ($user->is_active)
-                                        <button type="button" wire:click="deactivate({{ $user->id }})" wire:confirm="Désactiver le compte de {{ $user->name }} ?" class="font-medium text-[#9E1B1B] hover:underline">Désactiver</button>
+                                        <button type="button" wire:click="deactivate({{ $user->id }})" data-confirm="Désactiver le compte de {{ $user->name }} ?" data-confirm-title="Désactivation" data-confirm-accept="Désactiver" data-confirm-tone="danger" class="font-medium text-[#9E1B1B] hover:underline">Désactiver</button>
                                     @else
-                                        <button type="button" wire:click="reactivate({{ $user->id }})" class="font-medium text-[#1F7A45] hover:underline">Réactiver</button>
+                                        <button type="button" wire:click="reactivate({{ $user->id }})" data-confirm="Réactiver le compte de {{ $user->name }} ?" data-confirm-title="Activation" data-confirm-accept="Réactiver" class="font-medium text-[#1F7A45] hover:underline">Réactiver</button>
                                     @endif
                                 </div>
                             </td>

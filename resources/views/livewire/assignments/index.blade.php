@@ -171,7 +171,7 @@
                                         <a href="{{ route('finance.remittances', ['chauffeur' => $assignment->driver_id, 'vehicule' => $assignment->vehicle_id]) }}" class="font-medium text-[#14538C] hover:underline">Versements</a>
                                     @endif
                                     @if (auth()->user()?->canWriteFleet() && $assignment->isCurrent() && $assignment->started_on->lte(today()))
-                                        <button type="button" wire:click="close({{ $assignment->id }})" wire:confirm="Clôturer l'affectation de {{ $assignment->driver?->fullName() }} au {{ today()->format('d/m/Y') }} ?" class="font-medium text-[#9E1B1B] hover:underline">
+                                        <button type="button" wire:click="close({{ $assignment->id }})" data-confirm="Clôturer l'affectation de {{ $assignment->driver?->fullName() }} au {{ today()->format('d/m/Y') }} ?" data-confirm-title="Clôture" data-confirm-accept="Clôturer" data-confirm-tone="danger" class="font-medium text-[#9E1B1B] hover:underline">
                                             Clôturer
                                         </button>
                                     @endif

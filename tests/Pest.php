@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +45,16 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function ownerUser(): User
 {
-    // ..
+    $current = auth()->user();
+
+    if ($current instanceof User && $current->isOwner()) {
+        return $current;
+    }
+
+    $owner = User::factory()->owner()->create();
+    test()->actingAs($owner);
+
+    return $owner;
 }

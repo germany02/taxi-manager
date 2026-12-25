@@ -106,12 +106,12 @@ class Show extends Component
         return view('livewire.drivers.show', [
             'account' => $account,
             'accessStatus' => DriverAccess::status($this->driver),
-            'canManageAccess' => auth()->user() instanceof User && auth()->user()->canManageUsers(),
+            'canManageAccess' => auth()->user() instanceof User && auth()->user()->hasOwnSpace(),
         ]);
     }
 
     private function authorizeAccessManagement(): void
     {
-        abort_unless(auth()->user()?->canManageUsers(), 403);
+        abort_unless(auth()->user()?->hasOwnSpace(), 403);
     }
 }

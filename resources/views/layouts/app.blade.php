@@ -27,5 +27,7 @@
                 <p class="text-[#2f6bff]">Travailler aujourd'hui, bâtir demain</p>
             </footer>
         </div>
+
+        <x-action-feedback />
     </body>
 </html>

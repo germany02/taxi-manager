@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountantAccess;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAdministrator;
 use App\Http\Middleware\EnsureCanManageUsers;
 use App\Http\Middleware\EnsureCanWriteFinance;
 use App\Http\Middleware\EnsureCanWriteFleet;
 use App\Http\Middleware\EnsureDriver;
+use App\Http\Middleware\EnsureOwnerOperations;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureStaff;
 use App\Models\User;
@@ -30,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'fleet' => EnsureCanWriteFleet::class,
             'finance.write' => EnsureCanWriteFinance::class,
             'password.changed' => EnsurePasswordChanged::class,
+            'operations' => EnsureOwnerOperations::class,
+            'accountant' => EnsureAccountantAccess::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(function () {

@@ -1,13 +1,13 @@
 <div class="mx-auto max-w-3xl space-y-5">
     <div>
-        <a href="{{ route('finance.receipts') }}" class="text-sm font-medium text-[#14538C] hover:underline">Retour aux recettes</a>
-        <h1 class="mt-2 text-2xl font-semibold text-slate-900">{{ $editing ? 'Modifier la recette' : 'Nouvelle recette journalière' }}</h1>
-        <p class="mt-1 text-sm text-slate-500">La recette se répartit automatiquement : 25 % chauffeur, 75 % propriétaire.</p>
+        <a href="{{ route('finance.receipts.show', $receiptId) }}" class="text-sm font-medium text-[#14538C] hover:underline">Retour à la recette</a>
+        <h1 class="mt-2 text-2xl font-semibold text-slate-900">Modifier la recette</h1>
+        <p class="mt-1 text-sm text-slate-500">La recette se répartit automatiquement : {{ \App\Services\RevenueSplit::driverPercent() }} % chauffeur, {{ \App\Services\RevenueSplit::ownerPercent() }} % propriétaire.</p>
     </div>
 
-    <form wire:submit="save" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
+    <form wire:submit="save" data-confirm="Enregistrer les modifications de cette recette ?" data-confirm-title="Saisie financière" data-confirm-accept="Enregistrer" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
         <div class="bg-[#092849] px-5 py-3 text-center text-base font-semibold tracking-wide text-white">
-            {{ $editing ? 'MODIFIER LA RECETTE' : 'SAISIE D’UNE RECETTE' }}
+            MODIFIER LA RECETTE
         </div>
 
         <div class="space-y-5 p-5">
@@ -42,11 +42,11 @@
             @if ($split)
                 <div class="grid gap-3 sm:grid-cols-2">
                     <article class="rounded-xl border border-[#E6D7A2] bg-[#FFF2CC] px-4 py-3">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Chauffeur 25 %</p>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Chauffeur {{ \App\Services\RevenueSplit::driverPercent() }} %</p>
                         <p class="mt-1 text-lg font-semibold text-[#7A5B00]">{{ \App\Services\RevenueSplit::money($split['driver']) }}</p>
                     </article>
                     <article class="rounded-xl border border-[#B7D4F0] bg-[#E7F3FF] px-4 py-3">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Propriétaire 75 %</p>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Propriétaire {{ \App\Services\RevenueSplit::ownerPercent() }} %</p>
                         <p class="mt-1 text-lg font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($split['owner']) }}</p>
                     </article>
                 </div>
@@ -73,12 +73,12 @@
                                 @endforeach
                             </select>
                             <input type="number" min="0" step="0.01" wire:model="payments.{{ $index }}.amount" placeholder="Montant" class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#14538C]">
-                            <button type="button" wire:click="removePayment({{ $index }})" class="text-sm font-medium text-[#9E1B1B] hover:underline">Retirer</button>
+                            <button type="button" wire:click="removePayment({{ $index }})" data-confirm="Retirer ce paiement de la recette ?" data-confirm-title="Suppression" data-confirm-accept="Retirer" data-confirm-tone="danger" class="text-sm font-medium text-[#9E1B1B] hover:underline">Retirer</button>
                         </div>
                         @error('payments.'.$index.'.amount') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                     @endforeach
                     @if ($payments === [])
-                        <p class="text-sm text-slate-500">Aucun paiement : la recette peut être enregistrée avant l’encaissement.</p>
+                        <p class="text-sm text-slate-500">Aucun paiement : la recette peut rester enregistrée avant l’encaissement.</p>
                     @endif
                 </div>
             </div>

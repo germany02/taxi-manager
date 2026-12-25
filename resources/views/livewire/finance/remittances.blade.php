@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold text-slate-900">Versements</h1>
-            <p class="mt-1 text-sm text-slate-500">{{ $periodLabel }} · 75 % de chaque recette, rapproché du montant réellement versé.</p>
+            <p class="mt-1 text-sm text-slate-500">{{ $periodLabel }} · {{ \App\Services\RevenueSplit::ownerPercent() }} % de chaque recette, rapproché du montant réellement versé.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             @include('livewire.finance.partials.nav')
@@ -22,7 +22,7 @@
         <article class="rounded-2xl border border-[#B7D4F0] bg-[#E7F3FF] p-4 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">À verser sur la période</p>
             <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($dueTotal) }}</p>
-            <p class="mt-1 text-sm text-[#14538C]/80">75 % des recettes journalières</p>
+            <p class="mt-1 text-sm text-[#14538C]/80">{{ \App\Services\RevenueSplit::ownerPercent() }} % des recettes journalières</p>
         </article>
         <article class="rounded-2xl border border-[#B7B7B7] bg-white p-4 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total versé</p>
@@ -94,7 +94,7 @@
                             <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Chauffeur</th>
                             <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Véhicule</th>
                             <th class="border border-[#B7B7B7] px-2.5 py-3 text-right">Recette</th>
-                            <th class="border border-[#B7B7B7] bg-[#1D4F91] px-2.5 py-3 text-right">À verser 75 %</th>
+                            <th class="border border-[#B7B7B7] bg-[#1D4F91] px-2.5 py-3 text-right">À verser {{ \App\Services\RevenueSplit::ownerPercent() }} %</th>
                             <th class="border border-[#B7B7B7] px-2.5 py-3 text-right">Versé</th>
                             <th class="border border-[#B7B7B7] bg-[#1F7A45] px-2.5 py-3 text-right">Reste</th>
                             <th class="border border-[#B7B7B7] px-2.5 py-3 text-right">Écart</th>

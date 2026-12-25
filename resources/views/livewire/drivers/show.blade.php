@@ -18,7 +18,7 @@
             <a href="{{ route('assignments.create', ['chauffeur' => $driver->id]) }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Affecter un véhicule</a>
             <a href="{{ route('drivers.edit', $driver) }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Modifier</a>
             @if ($driver->status !== \App\Enums\DriverStatus::Unavailable)
-                <button type="button" wire:click="deactivate" wire:confirm="Désactiver la fiche de {{ $driver->fullName() }} ?" class="rounded-lg border border-[#F0C9C9] bg-[#FDECEC] px-4 py-2.5 text-sm font-medium text-[#9E1B1B] hover:bg-[#f8dede]">
+                <button type="button" wire:click="deactivate" data-confirm="Désactiver la fiche de {{ $driver->fullName() }} ?" data-confirm-title="Désactivation" data-confirm-accept="Désactiver" data-confirm-tone="danger" class="rounded-lg border border-[#F0C9C9] bg-[#FDECEC] px-4 py-2.5 text-sm font-medium text-[#9E1B1B] hover:bg-[#f8dede]">
                     Désactiver
                 </button>
             @endif
@@ -120,13 +120,13 @@
                 <p class="text-sm font-medium text-slate-800">Statut : {{ $accessStatus }}</p>
                 <div class="flex flex-wrap gap-2">
                     @if (! $account)
-                        <button type="button" wire:click="activateAccess" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Activer l'accès</button>
+                        <button type="button" wire:click="activateAccess" data-confirm="Activer l'accès de ce chauffeur ? Un code personnel sera généré." data-confirm-title="Activation" data-confirm-accept="Activer l'accès" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Activer l'accès</button>
                     @elseif ($account->is_active)
-                        <button type="button" wire:click="resetAccess" wire:confirm="Générer un nouveau code ? L'ancien code ne fonctionnera plus." class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Réinitialiser le code</button>
-                        <button type="button" wire:click="revokeAccess" wire:confirm="Désactiver l'accès de ce chauffeur ?" class="rounded-lg border border-[#F0C9C9] bg-[#FDECEC] px-4 py-2.5 text-sm font-medium text-[#9E1B1B] hover:bg-[#f8dede]">Désactiver l'accès</button>
+                        <button type="button" wire:click="resetAccess" data-confirm="Générer un nouveau code ? L'ancien code ne fonctionnera plus." data-confirm-title="Réinitialisation" data-confirm-accept="Générer un nouveau code" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Réinitialiser le code</button>
+                        <button type="button" wire:click="revokeAccess" data-confirm="Désactiver l'accès de ce chauffeur ?" data-confirm-title="Désactivation" data-confirm-accept="Désactiver l'accès" data-confirm-tone="danger" class="rounded-lg border border-[#F0C9C9] bg-[#FDECEC] px-4 py-2.5 text-sm font-medium text-[#9E1B1B] hover:bg-[#f8dede]">Désactiver l'accès</button>
                     @else
-                        <button type="button" wire:click="reactivateAccess" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Réactiver l'accès</button>
-                        <button type="button" wire:click="resetAccess" wire:confirm="Générer un nouveau code ? L'ancien code ne fonctionnera plus." class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Réinitialiser le code</button>
+                        <button type="button" wire:click="reactivateAccess" data-confirm="Réactiver l'accès de ce chauffeur ?" data-confirm-title="Activation" data-confirm-accept="Réactiver l'accès" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Réactiver l'accès</button>
+                        <button type="button" wire:click="resetAccess" data-confirm="Générer un nouveau code ? L'ancien code ne fonctionnera plus." data-confirm-title="Réinitialisation" data-confirm-accept="Générer un nouveau code" class="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Réinitialiser le code</button>
                     @endif
                 </div>
             </div>
@@ -181,7 +181,7 @@
         <div class="bg-[#092849] px-4 py-3 text-center text-base font-semibold tracking-wide text-white">PRIMES ACCORDÉES</div>
         <div class="space-y-4 p-4">
             @if (auth()->user()?->canWriteFinance())
-                <form wire:submit="grantBonus" class="grid gap-3 md:grid-cols-4">
+                <form wire:submit="grantBonus" data-confirm="Enregistrer cette prime pour le chauffeur ?" data-confirm-title="Ajout" data-confirm-accept="Enregistrer" class="grid gap-3 md:grid-cols-4">
                     <input type="number" min="1" step="0.01" wire:model="bonus_amount" placeholder="Montant" class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#14538C]">
                     <input type="date" wire:model="bonus_granted_on" class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#14538C]">
                     <input type="text" wire:model="bonus_label" placeholder="Motif" class="rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-[#14538C]">

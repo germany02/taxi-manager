@@ -3,8 +3,8 @@
 namespace App\Livewire\Users;
 
 use App\Enums\UserRole;
+use App\Models\Role;
 use App\Models\User;
-use App\Services\AccessScope;
 use App\Services\StaffAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -22,10 +22,6 @@ class Form extends Component
 
     public string $owner_id = '';
 
-    public bool $can_write_finance = false;
-
-    public bool $can_manage_fleet = false;
-
     public string $password = '';
 
     public string $password_confirmation = '';
@@ -42,20 +38,20 @@ class Form extends Component
 
         if (! $user instanceof User) {
             $this->role = $actor->isOwner() ? UserRole::Accountant->value : UserRole::Owner->value;
-            $this->owner_id = $actor->isOwner() ? (string) $actor->id : '';
+            $this->owner_id = $actor->hasOwnSpace() && $actor->owner_id !== null ? (string) $actor->owner_id : '';
 
             return;
         }
 
         $this->authorizeManagedUser($user);
 
+        $user->loadMissing('accessRole');
+
         $this->userId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
-        $this->role = $user->role->value;
+        $this->role = $user->accessRole->slug ?? $user->role->value;
         $this->owner_id = $user->owner_id !== null ? (string) $user->owner_id : '';
-        $this->can_write_finance = $user->permission('can_write_finance');
-        $this->can_manage_fleet = $user->permission('can_manage_fleet');
         $this->is_active = $user->is_active;
     }
 
@@ -67,7 +63,9 @@ class Form extends Component
             abort(403);
         }
 
-        $creatingAccountant = $this->userId === null && $this->role === UserRole::Accountant->value;
+        $selectedRole = $this->selectedRole();
+        $kind = $selectedRole instanceof Role ? UserRole::from($selectedRole->accountKind()) : null;
+        $creatingAccountant = $this->userId === null && $kind === UserRole::Accountant;
         $passwordRules = $creatingAccountant || ($this->userId !== null && $this->password === '')
             ? ['nullable']
             : ['required', 'string', 'min:8', 'confirmed'];
@@ -79,36 +77,33 @@ class Form extends Component
             'owner_id' => [$this->ownerRequired() ? 'required' : 'nullable', 'exists:users,id'],
             'password' => $passwordRules,
             'is_active' => ['boolean'],
-            'can_write_finance' => ['boolean'],
-            'can_manage_fleet' => ['boolean'],
         ], [
             'name.required' => 'Le nom est obligatoire.',
             'email.required' => 'L\'adresse e-mail est obligatoire.',
             'email.email' => 'L\'adresse e-mail n\'est pas valide.',
             'email.unique' => 'Cette adresse e-mail est déjà utilisée.',
-            'role.required' => 'Le profil est obligatoire.',
-            'role.in' => 'Ce profil n\'est pas autorisé.',
+            'role.required' => 'Le rôle est obligatoire.',
+            'role.in' => 'Ce rôle n\'est pas autorisé.',
             'owner_id.required' => 'Le propriétaire est obligatoire.',
             'password.required' => 'Le mot de passe est obligatoire.',
             'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
             'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
         ]);
 
-        $role = UserRole::from($validated['role']);
+        $selectedRole = Role::query()->where('slug', $validated['role'])->firstOrFail();
+        $role = UserRole::from($selectedRole->accountKind());
         $ownerId = $this->resolvedOwnerId($actor, $role, $validated['owner_id'] ?? null);
 
         $payload = [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role' => $role,
+            'role_id' => $selectedRole->id,
             'owner_id' => $ownerId,
             'driver_id' => $role === UserRole::Driver && $this->userId !== null
                 ? User::query()->whereKey($this->userId)->value('driver_id')
                 : null,
-            'permissions' => $role === UserRole::Accountant ? [
-                'can_write_finance' => (bool) $this->can_write_finance,
-                'can_manage_fleet' => (bool) $this->can_manage_fleet,
-            ] : null,
+            'permissions' => null,
             'is_active' => $this->userId !== null ? (bool) $validated['is_active'] : true,
         ];
 
@@ -134,7 +129,7 @@ class Form extends Component
 
             $user->update($payload);
 
-            if ($role === UserRole::Owner) {
+            if ($role === UserRole::Owner || $role === UserRole::Admin) {
                 $user->update(['owner_id' => $user->id]);
             }
 
@@ -143,7 +138,7 @@ class Form extends Component
             $payload['email_verified_at'] = now();
             $user = User::query()->create($payload);
 
-            if ($role === UserRole::Owner) {
+            if ($role === UserRole::Owner || $role === UserRole::Admin) {
                 $user->update(['owner_id' => $user->id]);
             }
 
@@ -166,7 +161,7 @@ class Form extends Component
     {
         $actor = auth()->user();
 
-        if (! $actor instanceof User || ! $actor->canManageUsers() || $this->userId === null) {
+        if (! $actor instanceof User || ! $actor->hasOwnSpace() || $this->userId === null) {
             abort(403);
         }
 
@@ -190,14 +185,17 @@ class Form extends Component
     {
         $actor = auth()->user();
         $editingUser = $this->userId !== null ? User::query()->find($this->userId) : null;
+        $selectedRole = $this->selectedRole();
 
         return view('livewire.users.form', [
-            'roles' => collect(UserRole::cases())->filter(fn (UserRole $role): bool => in_array($role->value, $this->allowedRoles($editingUser), true))->values(),
-            'owners' => $actor instanceof User && $actor->isAdmin() ? AccessScope::owners() : collect(),
+            'roles' => Role::query()->whereIn('slug', $this->allowedRoles($editingUser))->orderBy('name')->get(),
+            'owners' => collect(),
             'editing' => $this->userId !== null,
-            'canChooseOwner' => $actor instanceof User && $actor->isAdmin(),
-            'generatesAccessCode' => $this->role === UserRole::Accountant->value && $this->userId === null,
+            'canChooseOwner' => false,
+            'generatesAccessCode' => $selectedRole instanceof Role && $selectedRole->accountKind() === UserRole::Accountant->value && $this->userId === null,
             'usesAccessCode' => $editingUser instanceof User && $editingUser->usesAccessCode(),
+            'selectedPermissions' => $selectedRole instanceof Role ? $selectedRole->permissions()->orderBy('module')->orderBy('action')->get() : collect(),
+            'selectedKind' => $selectedRole instanceof Role ? $selectedRole->accountKind() : $this->role,
         ]);
     }
 
@@ -212,38 +210,42 @@ class Form extends Component
             return [UserRole::Driver->value];
         }
 
-        if ($actor instanceof User && $actor->isOwner()) {
-            return [UserRole::Accountant->value, UserRole::Manager->value];
-        }
+        if ($actor instanceof User && $actor->hasOwnSpace()) {
+            $roles = $actor->isAdmin()
+                ? [UserRole::Admin->value, UserRole::Owner->value, UserRole::Accountant->value, UserRole::Manager->value]
+                : [UserRole::Accountant->value, UserRole::Manager->value];
 
-        $roles = [];
-
-        foreach (UserRole::cases() as $role) {
-            if ($role !== UserRole::Driver) {
-                $roles[] = $role->value;
+            foreach (Role::query()->whereNull('system_key')->orderBy('name')->pluck('slug') as $slug) {
+                $roles[] = (string) $slug;
             }
+
+            return $roles;
         }
 
-        return $roles;
+        return [UserRole::Admin->value, UserRole::Owner->value];
+    }
+
+    private function selectedRole(): ?Role
+    {
+        return Role::query()->where('slug', $this->role)->first();
     }
 
     private function ownerRequired(): bool
     {
-        return in_array($this->role, [UserRole::Driver->value, UserRole::Accountant->value, UserRole::Manager->value], true);
+        $selected = $this->selectedRole();
+        $kind = $selected instanceof Role ? $selected->accountKind() : $this->role;
+
+        return in_array($kind, [UserRole::Driver->value, UserRole::Accountant->value, UserRole::Manager->value], true);
     }
 
     private function resolvedOwnerId(User $actor, UserRole $role, mixed $ownerId): ?int
     {
-        if ($role === UserRole::Admin) {
-            return null;
-        }
-
-        if ($role === UserRole::Owner) {
+        if ($role === UserRole::Admin || $role === UserRole::Owner) {
             return $this->userId;
         }
 
-        if ($actor->isOwner()) {
-            return $actor->id;
+        if ($actor->hasOwnSpace()) {
+            return $actor->owner_id;
         }
 
         return is_numeric($ownerId) ? (int) $ownerId : null;
@@ -257,11 +259,11 @@ class Form extends Component
             abort(403);
         }
 
-        if ($actor->isAdmin()) {
+        if ($actor->isAdmin() && ($user->isAdmin() || $user->isOwner())) {
             return;
         }
 
-        if ($actor->isOwner() && $user->owner_id === $actor->id && ! $user->isAdmin() && ! $user->isOwner()) {
+        if ($actor->hasOwnSpace() && $user->owner_id === $actor->id && ! $user->isAdmin() && ! $user->isOwner()) {
             return;
         }
 

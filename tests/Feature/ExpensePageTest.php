@@ -4,12 +4,11 @@ use App\Enums\ExpenseBearer;
 use App\Enums\ExpenseCategory;
 use App\Livewire\Finance\ExpenseIndex;
 use App\Models\Expense;
-use App\Models\User;
 use App\Models\Vehicle;
 use Livewire\Livewire;
 
 test('la page des dépenses s\'affiche', function () {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(ownerUser())
         ->get(route('finance.expenses'))
         ->assertOk()
         ->assertSee('SUIVI DES DÉPENSES')
@@ -17,6 +16,7 @@ test('la page des dépenses s\'affiche', function () {
 });
 
 test('les filtres de dépenses réduisent la liste et les totaux', function () {
+    ownerUser();
     $vehicle = Vehicle::factory()->create(['plate' => 'BZ-9000-AA']);
     $other = Vehicle::factory()->create();
 
@@ -37,7 +37,7 @@ test('les filtres de dépenses réduisent la liste et les totaux', function () {
         'spent_on' => today()->toDateString(),
     ]);
 
-    Livewire::actingAs(User::factory()->create())
+    Livewire::actingAs(ownerUser())
         ->test(ExpenseIndex::class)
         ->assertSee('Carburant')
         ->assertSee('Achat Pneu')

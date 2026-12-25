@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Services\AlertCenter;
 use App\Services\DashboardMetrics;
 use App\Services\DashboardPeriod;
 use Illuminate\View\View;
@@ -40,6 +41,8 @@ class Dashboard extends Component
 
     public function render(): View
     {
+        AlertCenter::syncCurrentUser();
+
         try {
             $range = DashboardPeriod::resolve($this->period, $this->from, $this->to);
         } catch (InvalidArgumentException) {

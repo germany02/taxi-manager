@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', isset($receipt) ? 'Modifier une recette' : 'Nouvelle recette')
+@section('title', 'Modifier une recette')
 
 @section('content')
-    <livewire:finance.receipt-form :receipt="$receipt ?? null" />
+    <livewire:finance.receipt-form :receipt="$receipt" />
 @endsection

@@ -3,20 +3,27 @@
 use App\Livewire\Finance\ReceiptIndex;
 use App\Models\Driver;
 use App\Models\Receipt;
-use App\Models\User;
 use App\Models\Vehicle;
 use Livewire\Livewire;
 
 test('la page des recettes s\'affiche', function () {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(ownerUser())
         ->get(route('finance.receipts'))
         ->assertOk()
         ->assertSee('SUIVI DES RECETTES')
-        ->assertSee('Nouvelle recette')
+        ->assertSee('Saisie du mois')
+        ->assertDontSee('Nouvelle recette')
         ->assertSee('Jours saisis');
 });
 
+test('l\'ancienne page de nouvelle recette redirige vers la saisie du mois', function () {
+    $this->actingAs(ownerUser())
+        ->get('/finances/recettes/nouvelle')
+        ->assertRedirect(route('finance.receipts.daily'));
+});
+
 test('les filtres de recettes réduisent la liste et les totaux', function () {
+    ownerUser();
     $driver = Driver::factory()->create(['last_name' => 'Mambouka', 'first_name' => 'Jean-Pierre']);
     $other = Driver::factory()->create(['last_name' => 'Kibangou', 'first_name' => 'Mireille']);
     $vehicle = Vehicle::factory()->create(['plate' => 'BZ-1842-AA']);
@@ -37,7 +44,7 @@ test('les filtres de recettes réduisent la liste et les totaux', function () {
         'label' => null,
     ]);
 
-    Livewire::actingAs(User::factory()->create())
+    Livewire::actingAs(ownerUser())
         ->test(ReceiptIndex::class)
         ->assertSee('Mambouka Jean-Pierre')
         ->assertSee('Kibangou Mireille')
@@ -60,6 +67,7 @@ test('les filtres de recettes réduisent la liste et les totaux', function () {
 });
 
 test('le total des recettes cumule toutes les saisies jusqu\'à aujourd\'hui', function () {
+    ownerUser();
     $driver = Driver::factory()->create(['last_name' => 'Kibangou', 'first_name' => 'Mireille']);
     $vehicle = Vehicle::factory()->create(['plate' => 'BZ-1188-EE']);
 
@@ -82,7 +90,7 @@ test('le total des recettes cumule toutes les saisies jusqu\'à aujourd\'hui', f
         'received_on' => today()->addDay()->toDateString(),
     ]);
 
-    Livewire::actingAs(User::factory()->create())
+    Livewire::actingAs(ownerUser())
         ->test(ReceiptIndex::class)
         ->assertViewHas('total', '34000.00')
         ->assertViewHas('count', 2)
@@ -95,6 +103,7 @@ test('le total des recettes cumule toutes les saisies jusqu\'à aujourd\'hui', f
 });
 
 test('les recettes d\'un même chauffeur sont regroupées en une seule ligne', function () {
+    ownerUser();
     $driver = Driver::factory()->create(['last_name' => 'Kibangou', 'first_name' => 'Mireille']);
     $other = Driver::factory()->create(['last_name' => 'Okombi', 'first_name' => 'Alain']);
     $vehicle = Vehicle::factory()->create(['plate' => 'BZ-1188-EE']);
@@ -116,7 +125,7 @@ test('les recettes d\'un même chauffeur sont regroupées en une seule ligne', f
         'received_on' => today()->toDateString(),
     ]);
 
-    Livewire::actingAs(User::factory()->create())
+    Livewire::actingAs(ownerUser())
         ->test(ReceiptIndex::class)
         ->assertViewHas('lineCount', 2)
         ->assertViewHas('dayCount', 4)

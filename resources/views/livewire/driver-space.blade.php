@@ -46,7 +46,7 @@
                 <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ $paid }}</p>
             </article>
             <article class="rounded-2xl border border-[#F0E0A8] bg-[#FFF2CC] p-4 shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Ma part (25 %)</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Ma part ({{ \App\Services\RevenueSplit::driverPercent() }} %)</p>
                 <p class="mt-2 text-2xl font-semibold text-[#7A5B00]">{{ $bonus }}</p>
             </article>
             <article class="rounded-2xl border border-[#B7E0C4] bg-[#E5F7E9] p-4 shadow-sm">
@@ -65,7 +65,7 @@
                             <th class="border border-[#B7B7B7] px-3 py-3 text-left">Jour</th>
                             <th class="border border-[#B7B7B7] px-3 py-3 text-left">Véhicule</th>
                             <th class="border border-[#B7B7B7] px-3 py-3 text-right">Recette</th>
-                            <th class="border border-[#B7B7B7] px-3 py-3 text-right">Ma part (25 %)</th>
+                            <th class="border border-[#B7B7B7] px-3 py-3 text-right">Ma part ({{ \App\Services\RevenueSplit::driverPercent() }} %)</th>
                         </tr>
                     </thead>
                     <tbody>

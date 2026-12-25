@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\DriverStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Driver;
 use App\Models\Expense;
@@ -91,103 +90,7 @@ class DashboardMetrics
      */
     private static function alerts(float $receipts, float $expenses, int $tripCount): array
     {
-        $alerts = [];
-
-        $maintenance = Vehicle::query()
-            ->where('status', VehicleStatus::Maintenance)
-            ->orderBy('plate')
-            ->get();
-
-        if ($maintenance->isNotEmpty()) {
-            $alerts[] = [
-                'tone' => 'warning',
-                'text' => self::listAlert(
-                    $maintenance->count(),
-                    'véhicule est en maintenance',
-                    'véhicules sont en maintenance',
-                    $maintenance->map(fn (Vehicle $vehicle): string => $vehicle->plate.' ('.$vehicle->name().')')->values()->all(),
-                ),
-            ];
-        }
-
-        $broken = Vehicle::query()
-            ->where('status', VehicleStatus::Broken)
-            ->orderBy('plate')
-            ->get();
-
-        if ($broken->isNotEmpty()) {
-            $alerts[] = [
-                'tone' => 'warning',
-                'text' => self::listAlert(
-                    $broken->count(),
-                    'véhicule est en panne',
-                    'véhicules sont en panne',
-                    $broken->map(fn (Vehicle $vehicle): string => $vehicle->plate.' ('.$vehicle->name().')')->values()->all(),
-                ),
-            ];
-        }
-
-        $insurance = Vehicle::query()
-            ->whereDate('insurance_expires_on', '<', today())
-            ->orderBy('plate')
-            ->get();
-
-        if ($insurance->isNotEmpty()) {
-            $alerts[] = [
-                'tone' => 'warning',
-                'text' => self::listAlert(
-                    $insurance->count(),
-                    'assurance est échue',
-                    'assurances sont échues',
-                    $insurance->map(fn (Vehicle $vehicle): string => $vehicle->plate.' ('.$vehicle->name().')')->values()->all(),
-                ),
-            ];
-        }
-
-        $inspections = Vehicle::query()
-            ->whereDate('inspection_expires_on', '<', today())
-            ->orderBy('plate')
-            ->get();
-
-        if ($inspections->isNotEmpty()) {
-            $alerts[] = [
-                'tone' => 'warning',
-                'text' => self::listAlert(
-                    $inspections->count(),
-                    'visite technique est échue',
-                    'visites techniques sont échues',
-                    $inspections->map(fn (Vehicle $vehicle): string => $vehicle->plate.' ('.$vehicle->name().')')->values()->all(),
-                ),
-            ];
-        }
-
-        $unavailable = Driver::query()->where('status', DriverStatus::Unavailable)->orderBy('last_name')->get();
-
-        if ($unavailable->isNotEmpty()) {
-            $alerts[] = [
-                'tone' => 'warning',
-                'text' => self::listAlert(
-                    $unavailable->count(),
-                    'chauffeur est indisponible',
-                    'chauffeurs sont indisponibles',
-                    $unavailable->map(fn (Driver $driver): string => $driver->fullName())->values()->all(),
-                ),
-            ];
-        }
-
-        $suspended = Driver::query()->where('status', DriverStatus::Suspended)->orderBy('last_name')->get();
-
-        if ($suspended->isNotEmpty()) {
-            $alerts[] = [
-                'tone' => 'warning',
-                'text' => self::listAlert(
-                    $suspended->count(),
-                    'chauffeur est suspendu',
-                    'chauffeurs sont suspendus',
-                    $suspended->map(fn (Driver $driver): string => $driver->fullName())->values()->all(),
-                ),
-            ];
-        }
+        $alerts = AlertCenter::dashboardAlerts();
 
         if ($expenses > $receipts) {
             $alerts[] = [
@@ -204,22 +107,5 @@ class DashboardMetrics
         }
 
         return $alerts;
-    }
-
-    /**
-     * @param  array<int, string>  $items
-     */
-    private static function listAlert(int $count, string $singular, string $plural, array $items): string
-    {
-        $shown = implode(', ', array_slice($items, 0, 3));
-        $extra = $count - min($count, 3);
-
-        if ($extra > 0) {
-            $shown .= ' et '.$extra.' autre'.($extra > 1 ? 's' : '');
-        }
-
-        $lead = $count === 1 ? '1 '.$singular : $count.' '.$plural;
-
-        return $lead.' : '.$shown.'.';
     }
 }

@@ -27,29 +27,29 @@ test('seul un administrateur gère les utilisateurs', function () {
         ->assertSee('SUIVI DES UTILISATEURS');
 });
 
-test('un administrateur crée un compte', function () {
+test('un administrateur crée un propriétaire sans accéder à son activité', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
-    $owner = User::factory()->create(['role' => UserRole::Owner]);
-    $owner->update(['owner_id' => $owner->id]);
 
     Livewire::actingAs($admin)
         ->test(Form::class)
-        ->set('name', 'Aline Koumba')
-        ->set('email', 'aline@acpe.cg')
-        ->set('role', UserRole::Accountant->value)
-        ->set('owner_id', (string) $owner->id)
+        ->set('name', 'Pauline Nzaba')
+        ->set('email', 'pauline@acpe.cg')
+        ->set('role', UserRole::Owner->value)
+        ->set('password', 'secret-pass')
+        ->set('password_confirmation', 'secret-pass')
         ->call('save')
         ->assertHasNoErrors()
         ->assertRedirect(route('utilisateur'));
 
-    $created = User::query()->where('email', 'aline@acpe.cg')->firstOrFail();
+    $created = User::query()->where('email', 'pauline@acpe.cg')->firstOrFail();
 
-    expect($created->role)->toBe(UserRole::Accountant)
-        ->and($created->owner_id)->toBe($owner->id)
-        ->and($created->is_active)->toBeTrue()
-        ->and($created->must_change_password)->toBeTrue()
-        ->and($created->canWriteFinance())->toBeFalse()
-        ->and(session('access_code'))->not->toBeEmpty();
+    expect($created->role)->toBe(UserRole::Owner)
+        ->and($created->owner_id)->toBe($created->id)
+        ->and($created->is_active)->toBeTrue();
+
+    Livewire::actingAs($admin)
+        ->test(Index::class)
+        ->assertSee('Pauline Nzaba');
 });
 
 test('un administrateur ne peut pas désactiver son propre compte', function () {

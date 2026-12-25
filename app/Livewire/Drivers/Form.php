@@ -9,7 +9,6 @@ use App\Models\Receipt;
 use App\Models\Remittance;
 use App\Models\Trip;
 use App\Models\User;
-use App\Services\AccessScope;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -135,8 +134,8 @@ class Form extends Component
         return view('livewire.drivers.form', [
             'statuses' => DriverStatus::cases(),
             'editing' => $this->driverId !== null,
-            'owners' => auth()->user() instanceof User && auth()->user()->isAdmin() ? AccessScope::owners() : collect(),
-            'canChooseOwner' => auth()->user() instanceof User && auth()->user()->isAdmin(),
+            'owners' => collect(),
+            'canChooseOwner' => false,
         ]);
     }
 
@@ -144,7 +143,7 @@ class Form extends Component
     {
         $user = auth()->user();
 
-        if ($user instanceof User && ! $user->isAdmin()) {
+        if ($user instanceof User) {
             return $user->owner_id;
         }
 

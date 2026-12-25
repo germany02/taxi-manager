@@ -99,7 +99,7 @@ class Index extends Component
     {
         $user = $this->managedUsers()->whereKey($userId)->firstOrFail();
 
-        abort_unless($user->usesAccessCode(), 403);
+        abort_unless($user->usesAccessCode() && auth()->user()?->hasOwnSpace(), 403);
 
         $code = StaffAccess::reset($user);
 
@@ -136,6 +136,16 @@ class Index extends Component
         $actor = auth()->user();
         $query = User::query();
 
+        if ($actor instanceof User && $actor->isAdmin()) {
+            $query->where(function (Builder $query) use ($actor): void {
+                $query->whereIn('role', [UserRole::Admin, UserRole::Owner])
+                    ->orWhere(function (Builder $query) use ($actor): void {
+                        $query->where('owner_id', $actor->id)
+                            ->whereNotIn('role', [UserRole::Admin, UserRole::Owner]);
+                    });
+            });
+        }
+
         if ($actor instanceof User && $actor->isOwner()) {
             $query->where('owner_id', $actor->id)->where('role', '!=', UserRole::Owner);
         }
@@ -149,6 +159,7 @@ class Index extends Component
     private function users(): LengthAwarePaginator
     {
         return $this->managedUsers()
+            ->with('accessRole')
             ->when($this->search !== '', function (Builder $query): void {
                 $term = '%'.$this->search.'%';
                 $query->where(function (Builder $query) use ($term): void {

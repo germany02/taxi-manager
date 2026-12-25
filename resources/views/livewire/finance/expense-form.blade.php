@@ -2,10 +2,10 @@
     <div>
         <a href="{{ route('finance.expenses') }}" class="text-sm font-medium text-[#14538C] hover:underline">Retour aux dépenses</a>
         <h1 class="mt-2 text-2xl font-semibold text-slate-900">{{ $editing ? 'Modifier la dépense' : 'Nouvelle dépense' }}</h1>
-        <p class="mt-1 text-sm text-slate-500">Les dépenses du propriétaire sont déduites automatiquement de sa part de 75 %.</p>
+        <p class="mt-1 text-sm text-slate-500">Les dépenses du propriétaire sont déduites automatiquement de sa part de {{ \App\Services\RevenueSplit::ownerPercent() }} %.</p>
     </div>
 
-    <form wire:submit="save" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
+    <form wire:submit="save" data-confirm="{{ $editing ? 'Enregistrer les modifications de cette dépense ?' : 'Enregistrer cette dépense ?' }}" data-confirm-title="Saisie financière" data-confirm-accept="Enregistrer" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
         <div class="bg-[#092849] px-5 py-3 text-center text-base font-semibold tracking-wide text-white">
             {{ $editing ? 'MODIFIER LA DÉPENSE' : 'SAISIE D’UNE DÉPENSE' }}
         </div>
@@ -60,7 +60,7 @@
                 </div>
             </div>
 
-            <p class="rounded-xl bg-[#FDECEC] px-4 py-3 text-sm text-[#9E1B1B]">Cette dépense est entièrement à la charge du propriétaire. Elle réduit sa part nette et ne touche pas les 25 % du chauffeur.</p>
+            <p class="rounded-xl bg-[#FDECEC] px-4 py-3 text-sm text-[#9E1B1B]">Cette dépense est entièrement à la charge du propriétaire. Elle réduit sa part nette et ne touche pas les {{ \App\Services\RevenueSplit::driverPercent() }} % du chauffeur.</p>
 
             <div class="flex justify-end">
                 <button type="submit" class="rounded-lg bg-[#163a6b] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Enregistrer</button>

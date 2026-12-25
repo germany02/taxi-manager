@@ -24,14 +24,14 @@ class AccessScope
     {
         $user = self::user();
 
-        return $user === null || $user->isAdmin();
+        return $user === null;
     }
 
     public static function ownerId(): ?int
     {
         $user = self::user();
 
-        if ($user === null || $user->isAdmin()) {
+        if ($user === null) {
             return null;
         }
 
@@ -86,7 +86,7 @@ class AccessScope
 
         $user = self::user();
 
-        if ($user instanceof User && ! $user->isAdmin()) {
+        if ($user instanceof User) {
             return $user->owner_id;
         }
 
@@ -108,7 +108,7 @@ class AccessScope
             }
         }
 
-        return $user?->isAdmin() ? null : $user?->owner_id;
+        return null;
     }
 
     /**
@@ -133,7 +133,7 @@ class AccessScope
             $query->where($table.'.driver_id', $driverId);
         }
 
-        if ($table === 'expenses') {
+        if (in_array($table, ['expenses', 'owner_alerts'], true)) {
             $query->whereRaw('1 = 0');
         }
     }

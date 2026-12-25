@@ -11,5 +11,6 @@
     </head>
     <body class="min-h-screen bg-[#f4f7fb] font-sans text-slate-800 antialiased">
         {{ $slot }}
+        <x-action-feedback />
     </body>
 </html>

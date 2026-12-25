@@ -39,6 +39,24 @@ class UserFactory extends Factory
     /**
      * Indicate that the model's email address should be unverified.
      */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            if (($user->isAdmin() || $user->isOwner()) && $user->owner_id === null) {
+                $user->forceFill(['owner_id' => $user->id])->saveQuietly();
+            }
+
+            $user->refresh();
+        });
+    }
+
+    public function owner(): static
+    {
+        return $this->state(fn (): array => [
+            'role' => UserRole::Owner,
+        ]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

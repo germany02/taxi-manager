@@ -10,7 +10,7 @@
         </p>
     </div>
 
-    <form wire:submit="save" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
+    <form wire:submit="save" data-confirm="Enregistrer votre nouveau code d'accès ?" data-confirm-title="Modification" data-confirm-accept="Enregistrer" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
         <div class="bg-[#092849] px-5 py-3 text-center text-base font-semibold tracking-wide text-white">CODE D'ACCÈS</div>
         <div class="space-y-4 p-5">
             <div>

@@ -71,7 +71,7 @@ class ReportExportController
             ['Sommes encaissées', RevenueSplit::money($data['summary']->collected)],
             ['Parts chauffeurs', RevenueSplit::money($data['summary']->driverShares)],
             ['Parts propriétaires', RevenueSplit::money($data['summary']->ownerShares)],
-            ['À verser (75 %)', RevenueSplit::money($data['summary']->due)],
+            ['À verser ('.RevenueSplit::ownerPercent().' %)', RevenueSplit::money($data['summary']->due)],
             ['Total versé', RevenueSplit::money($data['summary']->remitted)],
             ['Reste à verser', RevenueSplit::money($data['summary']->pending)],
             ['Écart versé / attendu', RevenueSplit::money($data['summary']->gap)],

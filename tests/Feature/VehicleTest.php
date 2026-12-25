@@ -6,7 +6,6 @@ use App\Livewire\Vehicles\Index;
 use App\Livewire\Vehicles\Show;
 use App\Models\Assignment;
 use App\Models\Driver;
-use App\Models\User;
 use App\Models\Vehicle;
 use Livewire\Livewire;
 
@@ -15,7 +14,7 @@ test('un visiteur ne consulte pas les véhicules', function () {
 });
 
 test('la liste affiche les véhicules et filtre par état', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     Vehicle::factory()->create(['plate' => 'BZ-1842-AA', 'brand' => 'Toyota', 'model' => 'Corolla']);
     Vehicle::factory()->broken()->create(['plate' => 'BZ-7815-HH', 'brand' => 'Hyundai', 'model' => 'i10']);
 
@@ -33,7 +32,7 @@ test('la liste affiche les véhicules et filtre par état', function () {
 });
 
 test('une fiche véhicule peut être créée', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     Livewire::actingAs($user)
         ->test(Form::class)
@@ -54,7 +53,7 @@ test('une fiche véhicule peut être créée', function () {
 });
 
 test('une fiche véhicule peut être modifiée', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $vehicle = Vehicle::factory()->create(['year' => 2016]);
 
     Livewire::actingAs($user)
@@ -69,7 +68,7 @@ test('une fiche véhicule peut être modifiée', function () {
 });
 
 test('la fiche présente les documents et l\'affectation en cours', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create(['last_name' => 'Mambouka', 'first_name' => 'Jean-Pierre']);
     $vehicle = Vehicle::factory()->assigned()->create([
         'plate' => 'BZ-1842-AA',

@@ -6,8 +6,8 @@
         </div>
         <div class="flex flex-wrap items-center gap-3">
             @include('livewire.finance.partials.nav')
-            <a href="{{ route('finance.report.export', ['format' => 'pdf', 'period' => $period, 'from' => $from, 'to' => $to, 'chauffeur' => $driverId, 'vehicule' => $vehicleId, 'categorie' => $category]) }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">PDF</a>
-            <a href="{{ route('finance.report.export', ['format' => 'xlsx', 'period' => $period, 'from' => $from, 'to' => $to, 'chauffeur' => $driverId, 'vehicule' => $vehicleId, 'categorie' => $category]) }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Excel</a>
+            <a href="{{ route('finance.report.export', ['format' => 'pdf', 'period' => $period, 'from' => $from, 'to' => $to, 'chauffeur' => $driverId, 'vehicule' => $vehicleId, 'categorie' => $category]) }}" data-confirm="Télécharger le rapport financier au format PDF ?" data-confirm-title="Export" data-confirm-accept="Télécharger" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">PDF</a>
+            <a href="{{ route('finance.report.export', ['format' => 'xlsx', 'period' => $period, 'from' => $from, 'to' => $to, 'chauffeur' => $driverId, 'vehicule' => $vehicleId, 'categorie' => $category]) }}" data-confirm="Télécharger le rapport financier au format Excel ?" data-confirm-title="Export" data-confirm-accept="Télécharger" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Excel</a>
         </div>
     </div>
 
@@ -63,12 +63,12 @@
                 <p class="mt-1 text-sm text-[#14538C]/80">Paiements reçus des clients</p>
             </article>
             <article class="rounded-2xl border border-[#E6D7A2] bg-[#FFF2CC] p-4 shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Chauffeur 25 %</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Chauffeur {{ \App\Services\RevenueSplit::driverPercent() }} %</p>
                 <p class="mt-2 text-2xl font-semibold text-[#7A5B00]">{{ \App\Services\RevenueSplit::money($summary->driverShares) }}</p>
                 <p class="mt-1 text-sm text-[#7A5B00]/80">Part conservée par les chauffeurs</p>
             </article>
             <article class="rounded-2xl border border-[#B7D4F0] bg-[#E7F3FF] p-4 shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Propriétaire 75 %</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Propriétaire {{ \App\Services\RevenueSplit::ownerPercent() }} %</p>
                 <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($summary->ownerShares) }}</p>
                 <p class="mt-1 text-sm text-[#14538C]/80">Part issue des recettes</p>
             </article>
@@ -81,7 +81,7 @@
             <article class="rounded-2xl border border-[#B7D4F0] bg-[#E7F3FF] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">À verser</p>
                 <p class="mt-2 text-2xl font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($summary->due) }}</p>
-                <p class="mt-1 text-sm text-[#14538C]/80">75 % des recettes de la période</p>
+                <p class="mt-1 text-sm text-[#14538C]/80">{{ \App\Services\RevenueSplit::ownerPercent() }} % des recettes de la période</p>
             </article>
             <article class="rounded-2xl border border-[#B7B7B7] bg-white p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total versé</p>
@@ -133,7 +133,7 @@
             <article class="rounded-2xl border border-[#B7E0C4] bg-[#E5F7E9] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#1F7A45]">Part nette restante</p>
                 <p class="mt-2 text-2xl font-semibold text-[#1F7A45]">{{ \App\Services\RevenueSplit::money($summary->ownerNet) }}</p>
-                <p class="mt-1 text-sm text-[#1F7A45]/80">Part 75 % moins dépenses du propriétaire</p>
+                <p class="mt-1 text-sm text-[#1F7A45]/80">Part {{ \App\Services\RevenueSplit::ownerPercent() }} % moins dépenses du propriétaire</p>
             </article>
         </div>
     </section>
@@ -151,8 +151,8 @@
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-left">Véhicule</th>
                         <th class="border border-[#B7B7B7] bg-[#1D4F91] px-2.5 py-3 text-right">Recette</th>
                         <th class="border border-[#B7B7B7] px-2.5 py-3 text-right">Encaissé</th>
-                        <th class="whitespace-nowrap border border-[#B7B7B7] bg-[#8A6A12] px-2.5 py-3 text-right">25&nbsp;%</th>
-                        <th class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-3 text-right">75&nbsp;%</th>
+                        <th class="whitespace-nowrap border border-[#B7B7B7] bg-[#8A6A12] px-2.5 py-3 text-right">{{ \App\Services\RevenueSplit::driverPercent() }}&nbsp;%</th>
+                        <th class="whitespace-nowrap border border-[#B7B7B7] px-2.5 py-3 text-right">{{ \App\Services\RevenueSplit::ownerPercent() }}&nbsp;%</th>
                     </tr>
                 </thead>
                 <tbody>

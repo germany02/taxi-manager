@@ -31,7 +31,7 @@
     <h2>Versements au propriétaire</h2>
     <table class="cards">
         <tr>
-            <td>À verser (75 %)<br><strong>{{ \App\Services\RevenueSplit::money($summary->due) }}</strong></td>
+            <td>À verser ({{ \App\Services\RevenueSplit::ownerPercent() }} %)<br><strong>{{ \App\Services\RevenueSplit::money($summary->due) }}</strong></td>
             <td>Total versé<br><strong>{{ \App\Services\RevenueSplit::money($summary->remitted) }}</strong></td>
             <td>Reste à verser<br><strong>{{ \App\Services\RevenueSplit::money($summary->pending) }}</strong></td>
             <td>Écart versé / attendu<br><strong>{{ \App\Services\RevenueSplit::money($summary->gap) }}</strong></td>
@@ -50,7 +50,7 @@
 
     <h2>Recettes</h2>
     <table>
-        <tr><th>Date</th><th>Chauffeur</th><th>Véhicule</th><th class="right">Montant</th><th class="right">Encaissé</th><th class="right">25 %</th><th class="right">75 %</th></tr>
+        <tr><th>Date</th><th>Chauffeur</th><th>Véhicule</th><th class="right">Montant</th><th class="right">Encaissé</th><th class="right">{{ \App\Services\RevenueSplit::driverPercent() }} %</th><th class="right">{{ \App\Services\RevenueSplit::ownerPercent() }} %</th></tr>
         @foreach ($receipts as $receipt)
             <tr>
                 <td>{{ $receipt->received_on->format('d/m/Y') }}</td>

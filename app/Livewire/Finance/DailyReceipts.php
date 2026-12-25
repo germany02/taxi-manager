@@ -108,7 +108,7 @@ class DailyReceipts extends Component
     public function updated(string $name): void
     {
         if (preg_match('/^amounts\.(\d{4}-\d{2}-\d{2})$/', $name, $matches) === 1) {
-            $this->saveDay($matches[1]);
+            $this->resetErrorBag('amounts.'.$matches[1]);
         }
     }
 
@@ -270,12 +270,12 @@ class DailyReceipts extends Component
             foreach ($errors as $date => $message) {
                 $this->addError('amounts.'.$date, $message);
             }
-
-            return;
         }
 
         if ($operations === []) {
-            $this->notice = 'Aucun changement à enregistrer.';
+            if ($errors === []) {
+                $this->notice = 'Aucun changement à enregistrer.';
+            }
 
             return;
         }

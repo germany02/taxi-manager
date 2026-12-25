@@ -4,7 +4,7 @@
         <h1 class="mt-2 text-2xl font-semibold text-slate-900">{{ $editing ? 'Modifier la fiche' : 'Nouvelle fiche véhicule' }}</h1>
     </div>
 
-    <form wire:submit="save" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <form wire:submit="save" data-confirm="{{ $editing ? 'Enregistrer les modifications de cette fiche véhicule ?' : 'Enregistrer cette nouvelle fiche véhicule ?' }}" data-confirm-title="{{ $editing ? 'Modification' : 'Ajout' }}" data-confirm-accept="Enregistrer" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         @if ($canChooseOwner)
             <div>
                 <label for="owner_id" class="mb-1.5 block text-sm font-medium text-slate-700">Propriétaire</label>

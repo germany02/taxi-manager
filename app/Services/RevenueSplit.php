@@ -7,15 +7,26 @@ final class RevenueSplit
     /**
      * @return array{driver: string, owner: string}
      */
-    public static function of(string|float|int $amount): array
+    public static function of(string|float|int $amount, ?int $driverPercent = null): array
     {
+        $percent = max(0, min(100, $driverPercent ?? self::driverPercent()));
         $cents = self::cents($amount);
-        $driver = intdiv($cents * 25, 100);
+        $driver = intdiv($cents * $percent, 100);
 
         return [
             'driver' => self::fromCents($driver),
             'owner' => self::fromCents($cents - $driver),
         ];
+    }
+
+    public static function driverPercent(?int $ownerId = null): int
+    {
+        return OwnerSettings::for($ownerId ?? AccessScope::ownerId())->driver_share_percent;
+    }
+
+    public static function ownerPercent(?int $ownerId = null): int
+    {
+        return 100 - self::driverPercent($ownerId);
     }
 
     public static function cents(string|float|int|null $amount): int

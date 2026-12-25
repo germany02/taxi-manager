@@ -44,7 +44,14 @@ class Receipt extends Model
     protected static function booted(): void
     {
         static::saving(function (Receipt $receipt): void {
-            $split = RevenueSplit::of($receipt->amount);
+            $ownerId = $receipt->owner_id;
+
+            if ($ownerId === null && is_numeric($receipt->driver_id)) {
+                $relatedOwner = Driver::withoutGlobalScopes()->whereKey($receipt->driver_id)->value('owner_id');
+                $ownerId = is_numeric($relatedOwner) ? (int) $relatedOwner : null;
+            }
+
+            $split = RevenueSplit::of($receipt->amount, RevenueSplit::driverPercent($ownerId));
             $receipt->driver_share = $split['driver'];
             $receipt->owner_share = $split['owner'];
         });

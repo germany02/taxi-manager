@@ -6,12 +6,11 @@ use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Receipt;
 use App\Models\Remittance;
-use App\Models\User;
 use App\Models\Vehicle;
 use Livewire\Livewire;
 
 test('la page des versements s\'affiche', function () {
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(ownerUser())
         ->get(route('finance.remittances'))
         ->assertOk()
         ->assertSee('HISTORIQUE DES VERSEMENTS')
@@ -20,6 +19,7 @@ test('la page des versements s\'affiche', function () {
 });
 
 test('le total mensuel additionne les versements du chauffeur', function () {
+    ownerUser();
     $driver = Driver::factory()->create(['last_name' => 'Koumba', 'first_name' => 'Grâce']);
     $vehicle = Vehicle::factory()->create(['plate' => 'BZ-3094-CC']);
 
@@ -51,7 +51,7 @@ test('le total mensuel additionne les versements du chauffeur', function () {
         'label' => 'Versement veille',
     ]);
 
-    Livewire::actingAs(User::factory()->create())
+    Livewire::actingAs(ownerUser())
         ->test(RemittanceIndex::class)
         ->set('driverId', (string) $driver->id)
         ->set('vehicleId', (string) $vehicle->id)
@@ -63,6 +63,7 @@ test('le total mensuel additionne les versements du chauffeur', function () {
 });
 
 test('un versement s\'enregistre sans être plafonné par la part propriétaire', function () {
+    ownerUser();
     $driver = Driver::factory()->create();
     $vehicle = Vehicle::factory()->create();
 
@@ -79,7 +80,7 @@ test('un versement s\'enregistre sans être plafonné par la part propriétaire'
         'received_on' => today()->toDateString(),
     ]);
 
-    Livewire::actingAs(User::factory()->create())
+    Livewire::actingAs(ownerUser())
         ->test(RemittanceForm::class)
         ->set('driver_id', (string) $driver->id)
         ->set('amount', '17000')

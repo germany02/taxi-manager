@@ -2,10 +2,10 @@
     <div>
         <a href="{{ route('finance.remittances') }}" class="text-sm font-medium text-[#14538C] hover:underline">Retour aux versements</a>
         <h1 class="mt-2 text-2xl font-semibold text-slate-900">{{ $editing ? 'Modifier le versement' : 'Nouveau versement' }}</h1>
-        <p class="mt-1 text-sm text-slate-500">Le montant attendu est 75 % de la recette du jour. Saisissez uniquement la somme réellement remise.</p>
+        <p class="mt-1 text-sm text-slate-500">Le montant attendu est {{ \App\Services\RevenueSplit::ownerPercent() }} % de la recette du jour. Saisissez uniquement la somme réellement remise.</p>
     </div>
 
-    <form wire:submit="save" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
+    <form wire:submit="save" data-confirm="{{ $editing ? 'Enregistrer les modifications de ce versement ?' : 'Enregistrer ce versement ?' }}" data-confirm-title="Saisie financière" data-confirm-accept="Enregistrer" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
         <div class="bg-[#092849] px-5 py-3 text-center text-base font-semibold tracking-wide text-white">
             {{ $editing ? 'MODIFIER LE VERSEMENT' : 'SAISIE D’UN VERSEMENT' }}
         </div>
@@ -46,7 +46,7 @@
                         <p class="mt-1 text-lg font-semibold text-slate-900">{{ $receiptAmount !== null ? \App\Services\RevenueSplit::money($receiptAmount) : '—' }}</p>
                     </article>
                     <article class="rounded-xl border border-[#B7D4F0] bg-[#E7F3FF] px-4 py-3">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">À verser 75 %</p>
+                        <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">À verser {{ \App\Services\RevenueSplit::ownerPercent() }} %</p>
                         <p class="mt-1 text-lg font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($due) }}</p>
                     </article>
                     <article class="rounded-xl border border-slate-200 bg-white px-4 py-3">

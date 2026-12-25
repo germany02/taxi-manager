@@ -1,14 +1,16 @@
 <div class="space-y-5 transition-opacity duration-200" wire:loading.class="opacity-60">
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-semibold text-slate-900">Tableau de bord</h1>
-            <p class="mt-1 text-sm text-slate-500">Effectifs, état du parc et flux d'argent.</p>
+            <h1 class="text-2xl font-semibold text-slate-900">{{ auth()->user()?->isAdmin() ? 'Mon activité' : 'Tableau de bord' }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ auth()->user()?->isAdmin() ? 'Effectifs, parc et flux d\'argent de votre propre espace.' : 'Effectifs, état du parc et flux d\'argent.' }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
             @if (auth()->user()?->canWriteFinance())
                 <a href="{{ route('finance.receipts.daily') }}" class="rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Saisie</a>
             @endif
-            <a href="{{ route('finance') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Suivi financier</a>
+            @if (auth()->user()?->canViewFinance())
+                <a href="{{ route('finance') }}" class="rounded-lg bg-[#163a6b] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Suivi financier</a>
+            @endif
         </div>
     </div>
 
@@ -48,6 +50,7 @@
         @endif
     </div>
 
+    @if (auth()->user()?->canViewFleet())
     <section class="space-y-3">
         <div>
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Effectifs</h2>
@@ -76,28 +79,39 @@
             </article>
         </div>
     </section>
+    @endif
 
+    @if (auth()->user()?->canViewFinance())
     <section class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Flux sur la période</h2>
-            <a href="{{ route('finance.receipts') }}" class="text-sm font-medium text-[#14538C] hover:underline">Voir les recettes</a>
+            @if (auth()->user()?->canViewReceipts())
+                <a href="{{ route('finance.receipts') }}" class="text-sm font-medium text-[#14538C] hover:underline">Voir les recettes</a>
+            @endif
         </div>
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            @if (auth()->user()?->canViewReceipts())
             <article class="rounded-2xl border border-[#B7B7B7] bg-white p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Recettes</p>
                 <p class="mt-2 text-2xl font-semibold text-[#092849]" data-count-up data-format="money" data-value="{{ $metrics->receipts }}">{{ \App\Services\DashboardMetrics::money($metrics->receipts) }}</p>
                 <p class="mt-1 text-sm text-slate-500">Recettes de la période</p>
             </article>
+            @endif
+            @if (auth()->user()?->canViewRemittances())
             <article class="rounded-2xl border border-[#B7D4F0] bg-[#E7F3FF] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Versements</p>
                 <p class="mt-2 text-2xl font-semibold text-[#14538C]" data-count-up data-format="money" data-value="{{ $metrics->remittances }}">{{ \App\Services\DashboardMetrics::money($metrics->remittances) }}</p>
                 <p class="mt-1 text-sm text-[#14538C]/80">Sommes remises au propriétaire</p>
             </article>
+            @endif
+            @if (auth()->user()?->canViewExpenses())
             <article class="rounded-2xl border border-[#F0C9C9] bg-[#FDECEC] p-4 shadow-sm">
                 <p class="text-xs font-semibold uppercase tracking-wide text-[#9E1B1B]">Dépenses</p>
                 <p class="mt-2 text-2xl font-semibold text-[#9E1B1B]" data-count-up data-format="money" data-value="{{ $metrics->expenses }}">{{ \App\Services\DashboardMetrics::money($metrics->expenses) }}</p>
                 <p class="mt-1 text-sm text-[#9E1B1B]/80">Dépenses du propriétaire</p>
             </article>
+            @endif
+            @if (auth()->user()?->canViewReceipts() && auth()->user()?->canViewExpenses())
             <article @class([
                 'rounded-2xl border p-4 shadow-sm',
                 'border-[#B7E0C4] bg-[#E5F7E9]' => $metrics->balance() >= 0,
@@ -119,9 +133,12 @@
                     'text-[#9E1B1B]/80' => $metrics->balance() < 0,
                 ])>Recettes moins dépenses</p>
             </article>
+            @endif
         </div>
     </section>
+    @endif
 
+    @if (auth()->user()?->canViewFleet())
     @php
         $fleet = max($metrics->vehicleCount, 1);
         $fleetRows = [
@@ -180,8 +197,10 @@
             </table>
         </div>
     </div>
+    @endif
 
     <div class="grid gap-4 lg:grid-cols-2">
+        @if (auth()->user()?->canViewFleet() || auth()->user()?->canViewRemittances())
         <div class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
             <div class="bg-[#092849] px-4 py-3 text-center text-base font-semibold tracking-wide text-white">
                 INDICATEURS
@@ -194,6 +213,7 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @if (auth()->user()?->canViewFleet())
                     <tr class="bg-white">
                         <td class="border border-[#B7B7B7] px-3 py-2.5 text-slate-700">
                             Taux d'affectation
@@ -201,6 +221,8 @@
                         </td>
                         <td class="whitespace-nowrap border border-[#B7B7B7] px-3 py-2.5 text-right font-semibold text-[#092849]" data-count-up data-format="percent" data-value="{{ $metrics->assignmentRate() }}">{{ $metrics->assignmentRate() }} %</td>
                     </tr>
+                    @endif
+                    @if (auth()->user()?->canViewReceipts() && auth()->user()?->canViewRemittances())
                     <tr class="bg-white">
                         <td class="border border-[#B7B7B7] px-3 py-2.5 text-slate-700">
                             Part versée
@@ -208,13 +230,18 @@
                         </td>
                         <td class="whitespace-nowrap border border-[#B7B7B7] px-3 py-2.5 text-right font-semibold text-[#092849]" data-count-up data-format="percent" data-value="{{ $metrics->remittanceRate() }}">{{ $metrics->remittanceRate() }} %</td>
                     </tr>
+                    @endif
                 </tbody>
             </table>
         </div>
+        @endif
 
+        @if (auth()->user()?->canViewFleet())
         <div class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
-            <div class="bg-[#092849] px-4 py-3 text-center text-base font-semibold tracking-wide text-white">
-                ALERTES
+            <div class="flex items-center justify-between bg-[#092849] px-4 py-3 text-base font-semibold tracking-wide text-white">
+                <span></span>
+                <span>ALERTES</span>
+                <a href="{{ route('alerts') }}" class="text-xs font-medium text-blue-100 hover:underline">Tout voir</a>
             </div>
             <table class="w-full border-collapse text-sm">
                 <thead>
@@ -248,5 +275,6 @@
                 @endif
             </table>
         </div>
+        @endif
     </div>
 </div>

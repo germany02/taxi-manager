@@ -168,7 +168,7 @@
                                     @if (auth()->user()?->canWriteFleet())
                                     <a href="{{ route('drivers.edit', $driver) }}" class="font-medium text-[#14538C] hover:underline">Modifier</a>
                                     @if ($driver->status !== \App\Enums\DriverStatus::Unavailable)
-                                        <button type="button" wire:click="deactivate({{ $driver->id }})" wire:confirm="Désactiver la fiche de {{ $driver->fullName() }} ?" class="font-medium text-[#9E1B1B] hover:underline">
+                                        <button type="button" wire:click="deactivate({{ $driver->id }})" data-confirm="Désactiver la fiche de {{ $driver->fullName() }} ?" data-confirm-title="Désactivation" data-confirm-accept="Désactiver" data-confirm-tone="danger" class="font-medium text-[#9E1B1B] hover:underline">
                                             Désactiver
                                         </button>
                                     @endif

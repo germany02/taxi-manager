@@ -52,6 +52,9 @@ test('le menu d\'un chauffeur ne contient que son espace', function () {
         ->get(route('driver.space'))
         ->assertSee('Mon espace')
         ->assertDontSee('Finances')
+        ->assertDontSee(route('finance.receipts.daily'), false)
+        ->assertDontSee(route('finance.receipts'), false)
+        ->assertDontSee(route('finance.remittances'), false)
         ->assertDontSee('Chauffeurs</a>', false);
 });
 
@@ -175,22 +178,40 @@ test('un compte chauffeur sans fiche liée affiche un message', function () {
         ->assertSee('pas encore relié à une fiche chauffeur');
 });
 
-test('un administrateur active l\'accès d\'un chauffeur depuis sa fiche', function () {
+test('un administrateur ne peut pas activer l\'accès du chauffeur d\'un autre propriétaire', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
     $owner = User::factory()->create(['role' => UserRole::Owner]);
     $owner->update(['owner_id' => $owner->id]);
     $driver = Driver::factory()->create(['owner_id' => $owner->id, 'email' => 'jean@acpe.cg']);
+
+    $this->actingAs($admin)->get(route('drivers.show', $driver))->assertNotFound();
+
+    expect(User::query()->where('email', 'jean@acpe.cg')->exists())->toBeFalse();
+});
+
+test('un administrateur active l\'accès d\'un chauffeur de son propre espace', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+    $driver = Driver::factory()->create([
+        'owner_id' => $admin->id,
+        'email' => 'admin.chauffeur@acpe.cg',
+        'first_name' => 'Paul',
+        'last_name' => 'AdminChauffeur',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('drivers.show', $driver))
+        ->assertOk()
+        ->assertSee('Activer l\'accès', false);
 
     Livewire::actingAs($admin)
         ->test(Show::class, ['driver' => $driver])
         ->call('activateAccess')
         ->assertHasNoErrors();
 
-    $created = User::query()->where('email', 'jean@acpe.cg')->firstOrFail();
+    $created = User::query()->where('email', 'admin.chauffeur@acpe.cg')->firstOrFail();
 
     expect($created->role)->toBe(UserRole::Driver)
-        ->and($created->driver_id)->toBe($driver->id)
-        ->and($created->owner_id)->toBe($owner->id);
+        ->and($created->owner_id)->toBe($admin->id);
 });
 
 test('un chauffeur se connecte avec son e-mail et son code puis doit le changer', function () {

@@ -35,16 +35,8 @@ class ReceiptForm extends Component
     /** @var array<int, array{method: string, amount: string}> */
     public array $payments = [];
 
-    public function mount(?Receipt $receipt = null): void
+    public function mount(Receipt $receipt): void
     {
-        $this->received_on = today()->toDateString();
-
-        if (! $receipt instanceof Receipt) {
-            $this->syncVehicle();
-
-            return;
-        }
-
         $receipt->load('payments');
         $this->receiptId = $receipt->id;
         $this->driver_id = (string) $receipt->driver_id;
@@ -83,6 +75,8 @@ class ReceiptForm extends Component
 
     public function save(): void
     {
+        abort_unless($this->receiptId !== null, 404);
+
         $this->payments = array_values(array_filter(
             $this->payments,
             fn (array $payment): bool => $payment['amount'] !== '' || $payment['method'] !== '',
@@ -143,13 +137,9 @@ class ReceiptForm extends Component
                 'label' => $validated['label'] !== '' ? $validated['label'] : null,
             ];
 
-            if ($this->receiptId !== null) {
-                $receipt = Receipt::query()->findOrFail($this->receiptId);
-                $receipt->update($payload);
-                $receipt->payments()->delete();
-            } else {
-                $receipt = Receipt::query()->create($payload);
-            }
+            $receipt = Receipt::query()->findOrFail($this->receiptId);
+            $receipt->update($payload);
+            $receipt->payments()->delete();
 
             foreach ($validated['payments'] as $payment) {
                 $receipt->payments()->create([
@@ -162,7 +152,7 @@ class ReceiptForm extends Component
             return $receipt;
         });
 
-        session()->flash('status', $this->receiptId !== null ? 'Recette mise à jour.' : 'Recette enregistrée.');
+        session()->flash('status', 'Recette mise à jour.');
 
         $this->redirect(route('finance.receipts.show', $receipt));
     }
@@ -174,18 +164,13 @@ class ReceiptForm extends Component
             'vehicleLabel' => $this->vehicleLabel(),
             'methods' => PaymentMethod::cases(),
             'split' => $this->amount !== '' && is_numeric($this->amount) ? RevenueSplit::of($this->amount) : null,
-            'editing' => $this->receiptId !== null,
         ]);
     }
 
     private function syncVehicle(): void
     {
-        if ($this->receiptId !== null) {
-            return;
-        }
-
         $assignment = $this->currentAssignment();
-        $this->vehicle_id = $assignment instanceof Assignment ? (string) $assignment->vehicle_id : '';
+        $this->vehicle_id = $assignment instanceof Assignment ? (string) $assignment->vehicle_id : $this->vehicle_id;
     }
 
     private function vehicleLabel(): string

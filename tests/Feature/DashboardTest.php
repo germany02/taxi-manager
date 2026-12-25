@@ -7,13 +7,12 @@ use App\Models\Expense;
 use App\Models\Receipt;
 use App\Models\Remittance;
 use App\Models\Trip;
-use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\DashboardMetrics;
 use Livewire\Livewire;
 
 test('le tableau de bord résume la flotte et les flux du mois', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     $drivers = Driver::factory()->count(2)->create();
     Vehicle::factory()->count(2)->create();
@@ -66,7 +65,7 @@ test('le tableau de bord résume la flotte et les flux du mois', function () {
 });
 
 test('une période personnalisée invalide est signalée', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     Livewire::actingAs($user)
         ->test(Dashboard::class)
@@ -77,7 +76,7 @@ test('une période personnalisée invalide est signalée', function () {
 });
 
 test('les autres modules indiquent qu\'ils arrivent ensuite', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     $this->actingAs($user)
         ->get(route('trips'))

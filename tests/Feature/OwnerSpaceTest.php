@@ -59,30 +59,67 @@ test('un propriétaire ne voit que ses chauffeurs et ses recettes', function () 
         ->assertNotFound();
 });
 
-test('l\'administrateur voit les données de tous les propriétaires', function () {
+test('l\'administrateur gère son propre espace sans voir l\'activité des autres propriétaires', function () {
     $admin = User::factory()->create(['role' => UserRole::Admin]);
     $owner = makeOwner('Propriétaire A');
-    $other = makeOwner('Propriétaire B');
-    Driver::factory()->create(['owner_id' => $owner->id, 'last_name' => 'Nsounda']);
-    Driver::factory()->create(['owner_id' => $other->id, 'last_name' => 'Kibangou']);
+    $foreignDriver = Driver::factory()->create(['owner_id' => $owner->id, 'last_name' => 'Nsounda']);
+    Receipt::factory()->create(['owner_id' => $owner->id, 'amount' => 17000]);
+    $ownDriver = Driver::factory()->create(['owner_id' => $admin->id, 'last_name' => 'AdminChauffeur', 'first_name' => 'Paul']);
+    $ownVehicle = Vehicle::factory()->create(['owner_id' => $admin->id]);
+    Receipt::factory()->create([
+        'owner_id' => $admin->id,
+        'driver_id' => $ownDriver->id,
+        'vehicle_id' => $ownVehicle->id,
+        'amount' => 12000,
+    ]);
 
+    $this->actingAs($admin)->get(route('drivers'))->assertOk()->assertSee('AdminChauffeur')->assertDontSee('Nsounda');
+    $this->actingAs($admin)->get(route('vehicles'))->assertOk();
+    $this->actingAs($admin)->get(route('finance'))->assertOk();
+    $this->actingAs($admin)->get(route('finance.receipts'))->assertOk()->assertSee('12 000 FCFA')->assertDontSee('17 000 FCFA');
+    $this->actingAs($admin)->get(route('assignments'))->assertOk();
+    $this->actingAs($admin)->get(route('finance.remittances'))->assertOk();
+    $this->actingAs($admin)->get(route('finance.expenses'))->assertOk();
+    $this->actingAs($admin)->get(route('finance.report'))->assertOk();
+    $this->actingAs($admin)->get(route('finance.receipts.daily'))->assertOk();
     $this->actingAs($admin)
-        ->get(route('drivers'))
+        ->get(route('home'))
         ->assertOk()
-        ->assertSee('Nsounda')
-        ->assertSee('Kibangou');
+        ->assertSee('Mon activité')
+        ->assertSee(route('drivers'), false)
+        ->assertDontSee('Nsounda')
+        ->assertDontSee('17 000 FCFA');
+    $this->actingAs($admin)
+        ->get(route('drivers.show', $foreignDriver))
+        ->assertNotFound();
 });
 
-test('un comptable consulte les finances sans pouvoir les modifier', function () {
+test('un comptable consulte uniquement les rubriques autorisées', function () {
     $owner = makeOwner('Propriétaire A');
     $accountant = User::factory()->create([
         'role' => UserRole::Accountant,
         'owner_id' => $owner->id,
+        'permissions' => [
+            'can_view_receipts' => true,
+            'can_view_remittances' => false,
+            'can_view_expenses' => false,
+            'can_view_reports' => false,
+            'can_view_fleet' => false,
+            'can_write_finance' => false,
+            'can_manage_fleet' => false,
+        ],
     ]);
 
-    $this->actingAs($accountant)->get(route('finance.receipts'))->assertOk();
+    $this->actingAs($accountant)
+        ->get(route('finance.receipts'))
+        ->assertOk()
+        ->assertSee(route('finance.receipts'), false)
+        ->assertDontSee(route('finance.receipts.daily'), false)
+        ->assertDontSee(route('finance.remittances'), false);
+    $this->actingAs($accountant)->get(route('finance.remittances'))->assertForbidden();
+    $this->actingAs($accountant)->get(route('finance.expenses'))->assertForbidden();
+    $this->actingAs($accountant)->get(route('drivers'))->assertForbidden();
     $this->actingAs($accountant)->get(route('finance.receipts.daily'))->assertForbidden();
-    $this->actingAs($accountant)->get(route('drivers.create'))->assertForbidden();
     $this->actingAs($accountant)->get(route('utilisateur'))->assertForbidden();
 });
 
@@ -154,4 +191,29 @@ test('un propriétaire ne peut pas créer un administrateur', function () {
         ->set('password_confirmation', 'secret-pass')
         ->call('save')
         ->assertHasErrors(['role']);
+});
+
+test('les pages d\'ajout de chauffeur et de véhicule s\'ouvrent', function () {
+    $owner = makeOwner('Propriétaire A');
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+    $this->actingAs($owner)
+        ->get(route('drivers.create'))
+        ->assertOk()
+        ->assertSee('Nouvelle fiche chauffeur');
+
+    $this->actingAs($owner)
+        ->get(route('vehicles.create'))
+        ->assertOk()
+        ->assertSee('Nouvelle fiche véhicule');
+
+    $this->actingAs($admin)
+        ->get(route('drivers.create'))
+        ->assertOk()
+        ->assertSee('Nouvelle fiche chauffeur');
+
+    $this->actingAs($admin)
+        ->get(route('vehicles.create'))
+        ->assertOk()
+        ->assertSee('Nouvelle fiche véhicule');
 });

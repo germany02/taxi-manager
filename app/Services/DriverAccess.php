@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\Driver;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -41,6 +42,7 @@ class DriverAccess
             'name' => $driver->fullName(),
             'email' => $driver->email,
             'role' => UserRole::Driver,
+            'role_id' => Role::query()->where('slug', UserRole::Driver->value)->value('id'),
             'driver_id' => $driver->id,
             'owner_id' => $driver->owner_id,
             'password' => $code,

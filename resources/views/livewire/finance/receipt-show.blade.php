@@ -36,13 +36,14 @@
                 <p class="mt-1 text-lg font-semibold text-slate-900">{{ \App\Services\RevenueSplit::money($collected) }}</p>
             </article>
             <article class="rounded-xl border border-[#E6D7A2] bg-[#FFF2CC] p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Chauffeur 25 %</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#7A5B00]">Chauffeur {{ \App\Services\RevenueSplit::driverPercent() }} %</p>
                 <p class="mt-1 text-lg font-semibold text-[#7A5B00]">{{ \App\Services\RevenueSplit::money($receipt->driver_share) }}</p>
             </article>
             <article class="rounded-xl border border-[#B7D4F0] bg-[#E7F3FF] p-4">
-                <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Propriétaire 75 %</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[#14538C]">Propriétaire {{ \App\Services\RevenueSplit::ownerPercent() }} %</p>
                 <p class="mt-1 text-lg font-semibold text-[#14538C]">{{ \App\Services\RevenueSplit::money($receipt->owner_share) }}</p>
             </article>
+            @if (auth()->user()?->canViewRemittances())
             <article class="rounded-xl border border-slate-200 bg-white p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Déjà versé</p>
                 <p class="mt-1 text-lg font-semibold text-slate-900">{{ \App\Services\RevenueSplit::money($remitted) }}</p>
@@ -63,6 +64,7 @@
                     'text-[#9E1B1B]' => \App\Services\RevenueSplit::cents($remaining) > 0,
                 ])>{{ \App\Services\RevenueSplit::money($remaining) }}</p>
             </article>
+            @endif
         </div>
         @if ($receipt->label)
             <p class="border-t border-[#B7B7B7] px-5 py-3 text-sm text-[#1D4ED8]">{{ $receipt->label }}</p>
@@ -95,10 +97,11 @@
         </table>
     </section>
 
+    @if (auth()->user()?->canViewRemittances())
     <section class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
         <div class="flex items-center justify-between gap-3 bg-[#14538C] px-4 py-3 text-sm font-semibold tracking-wide text-white">
             <span>Versements</span>
-            @if ((float) $remaining > 0)
+            @if ((float) $remaining > 0 && auth()->user()?->canWriteFinance())
                 <a href="{{ route('finance.remittances.create', ['recette' => $receipt->id]) }}" class="font-medium text-white underline">Enregistrer un versement</a>
             @endif
         </div>
@@ -125,4 +128,5 @@
             </tbody>
         </table>
     </section>
+    @endif
 </div>

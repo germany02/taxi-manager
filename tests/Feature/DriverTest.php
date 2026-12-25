@@ -7,7 +7,6 @@ use App\Livewire\Drivers\Show;
 use App\Models\Assignment;
 use App\Models\Driver;
 use App\Models\Trip;
-use App\Models\User;
 use App\Models\Vehicle;
 use Livewire\Livewire;
 
@@ -16,7 +15,7 @@ test('un visiteur ne consulte pas les chauffeurs', function () {
 });
 
 test('la liste affiche les chauffeurs et filtre par statut', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $active = Driver::factory()->create(['last_name' => 'Mambouka', 'first_name' => 'Jean-Pierre']);
     Driver::factory()->suspended()->create(['last_name' => 'Tsoumbou', 'first_name' => 'Evens']);
 
@@ -37,7 +36,7 @@ test('la liste affiche les chauffeurs et filtre par statut', function () {
 });
 
 test('une fiche chauffeur peut être créée puis consultée', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     Livewire::actingAs($user)
         ->test(Form::class)
@@ -66,7 +65,7 @@ test('une fiche chauffeur peut être créée puis consultée', function () {
 });
 
 test('une fiche peut être modifiée', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create(['phone' => '06 000 00 00']);
 
     Livewire::actingAs($user)
@@ -79,7 +78,7 @@ test('une fiche peut être modifiée', function () {
 });
 
 test('la fiche présente les affectations et les courses', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create();
     $vehicle = Vehicle::factory()->create([
         'brand' => 'Toyota',

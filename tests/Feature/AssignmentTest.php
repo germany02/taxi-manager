@@ -6,7 +6,6 @@ use App\Livewire\Assignments\Form;
 use App\Livewire\Assignments\Index;
 use App\Models\Assignment;
 use App\Models\Driver;
-use App\Models\User;
 use App\Models\Vehicle;
 use Livewire\Livewire;
 
@@ -15,7 +14,7 @@ test('un visiteur ne consulte pas les affectations', function () {
 });
 
 test('une affectation est enregistrée et rend le véhicule affecté', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create(['last_name' => 'Kibangou', 'first_name' => 'Mireille']);
     $vehicle = Vehicle::factory()->create(['plate' => 'BZ-1188-EE', 'brand' => 'Toyota', 'model' => 'Yaris']);
 
@@ -41,7 +40,7 @@ test('une affectation est enregistrée et rend le véhicule affecté', function 
 });
 
 test('la page des affectations signale les versements journaliers à définir', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create(['last_name' => 'Koumba', 'first_name' => 'Grâce']);
     $vehicle = Vehicle::factory()->create(['plate' => 'BZ-3094-CC']);
 
@@ -66,7 +65,7 @@ test('la page des affectations signale les versements journaliers à définir', 
 });
 
 test('un véhicule ne peut pas être affecté deux fois sur la même période', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $vehicle = Vehicle::factory()->create();
     $first = Driver::factory()->create();
     $second = Driver::factory()->create();
@@ -92,7 +91,7 @@ test('un véhicule ne peut pas être affecté deux fois sur la même période', 
 });
 
 test('un chauffeur ne peut pas avoir deux véhicules sur la même période', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $driver = Driver::factory()->create();
     $first = Vehicle::factory()->create();
     $second = Vehicle::factory()->create();
@@ -116,7 +115,7 @@ test('un chauffeur ne peut pas avoir deux véhicules sur la même période', fun
 });
 
 test('une période déjà terminée peut précéder une nouvelle affectation', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $vehicle = Vehicle::factory()->assigned()->create();
     $first = Driver::factory()->create();
     $second = Driver::factory()->create();
@@ -141,7 +140,7 @@ test('une période déjà terminée peut précéder une nouvelle affectation', f
 });
 
 test('la date de fin ne peut pas précéder la date de début', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     Livewire::actingAs($user)
         ->test(Form::class)
@@ -155,7 +154,7 @@ test('la date de fin ne peut pas précéder la date de début', function () {
 });
 
 test('un véhicule en panne ne reçoit pas d\'affectation en cours', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $vehicle = Vehicle::factory()->broken()->create();
 
     Livewire::actingAs($user)
@@ -182,7 +181,7 @@ test('un véhicule en panne ne reçoit pas d\'affectation en cours', function ()
 });
 
 test('un chauffeur suspendu ne reçoit pas d\'affectation en cours', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
 
     Livewire::actingAs($user)
         ->test(Form::class)
@@ -196,7 +195,7 @@ test('un chauffeur suspendu ne reçoit pas d\'affectation en cours', function ()
 });
 
 test('clôturer une affectation libère le véhicule le lendemain', function () {
-    $user = User::factory()->create();
+    $user = ownerUser();
     $vehicle = Vehicle::factory()->assigned()->create();
     $assignment = Assignment::query()->create([
         'driver_id' => Driver::factory()->create()->id,

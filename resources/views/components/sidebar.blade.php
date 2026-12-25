@@ -5,23 +5,49 @@
             ['route' => 'driver.space', 'label' => 'Mon espace', 'icon' => 'home', 'pattern' => 'driver.space'],
             ['route' => 'access.change', 'label' => 'Mon code', 'icon' => 'user', 'pattern' => 'access.change'],
         ]
-        : [
-            ['route' => 'home', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'home'],
-            ['route' => 'drivers', 'label' => 'Chauffeurs', 'icon' => 'users', 'pattern' => 'drivers*'],
-            ['route' => 'vehicles', 'label' => 'Véhicules', 'icon' => 'car', 'pattern' => ['vehicles*', 'assignments*']],
-            ['route' => 'finance', 'label' => 'Finances', 'icon' => 'wallet', 'pattern' => 'finance*'],
-            ['route' => 'reports', 'label' => 'Rapports', 'icon' => 'chart', 'pattern' => 'reports*'],
-            ['route' => 'utilisateur', 'label' => 'Utilisateurs', 'icon' => 'user', 'pattern' => 'utilisateur*', 'users' => true],
-            ['route' => 'access.change', 'label' => 'Mon code', 'icon' => 'user', 'pattern' => 'access.change', 'code' => true],
-            ['route' => 'settings', 'label' => 'Paramètres', 'icon' => 'cog', 'pattern' => 'settings*'],
-        ];
+        : ($user?->isAdmin()
+            ? [
+                ['route' => 'home', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'home'],
+                ['route' => 'drivers', 'label' => 'Chauffeurs', 'icon' => 'users', 'pattern' => 'drivers*', 'fleet' => true],
+                ['route' => 'vehicles', 'label' => 'Véhicules', 'icon' => 'car', 'pattern' => ['vehicles*', 'assignments*'], 'fleet' => true],
+                ['route' => 'finance.receipts.daily', 'label' => 'Saisie', 'icon' => 'wallet', 'pattern' => 'finance.receipts.daily', 'saisie' => true],
+                ['route' => 'finance.receipts', 'label' => 'Recettes', 'icon' => 'wallet', 'pattern' => ['finance.receipts', 'finance.receipts.show', 'finance.receipts.edit'], 'receipts' => true],
+                ['route' => 'finance.remittances', 'label' => 'Versements', 'icon' => 'wallet', 'pattern' => 'finance.remittances*', 'remittances' => true],
+                ['route' => 'finance', 'label' => 'Finances', 'icon' => 'wallet', 'pattern' => ['finance', 'finance.expenses*', 'finance.report*'], 'finance' => true],
+                ['route' => 'reports', 'label' => 'Rapports', 'icon' => 'chart', 'pattern' => 'reports*', 'reports' => true],
+                ['route' => 'alerts', 'label' => 'Alertes', 'icon' => 'bell', 'pattern' => 'alerts', 'fleet' => true],
+                ['route' => 'utilisateur', 'label' => 'Utilisateurs', 'icon' => 'user', 'pattern' => 'utilisateur*'],
+                ['route' => 'roles', 'label' => 'Rôles', 'icon' => 'users', 'pattern' => 'roles*'],
+                ['route' => 'permissions', 'label' => 'Permissions', 'icon' => 'shield', 'pattern' => 'permissions*'],
+                ['route' => 'settings', 'label' => 'Paramètres', 'icon' => 'cog', 'pattern' => 'settings*'],
+            ]
+            : [
+                ['route' => 'home', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'home'],
+                ['route' => 'drivers', 'label' => 'Chauffeurs', 'icon' => 'users', 'pattern' => 'drivers*', 'fleet' => true],
+                ['route' => 'vehicles', 'label' => 'Véhicules', 'icon' => 'car', 'pattern' => ['vehicles*', 'assignments*'], 'fleet' => true],
+                ['route' => 'finance.receipts.daily', 'label' => 'Saisie', 'icon' => 'wallet', 'pattern' => 'finance.receipts.daily', 'saisie' => true],
+                ['route' => 'finance.receipts', 'label' => 'Recettes', 'icon' => 'wallet', 'pattern' => ['finance.receipts', 'finance.receipts.show', 'finance.receipts.edit'], 'receipts' => true],
+                ['route' => 'finance.remittances', 'label' => 'Versements', 'icon' => 'wallet', 'pattern' => 'finance.remittances*', 'remittances' => true],
+                ['route' => 'finance', 'label' => 'Finances', 'icon' => 'wallet', 'pattern' => ['finance', 'finance.expenses*', 'finance.report*'], 'finance' => true],
+                ['route' => 'reports', 'label' => 'Rapports', 'icon' => 'chart', 'pattern' => 'reports*', 'reports' => true],
+                ['route' => 'alerts', 'label' => 'Alertes', 'icon' => 'bell', 'pattern' => 'alerts', 'fleet' => true],
+                ['route' => 'utilisateur', 'label' => 'Utilisateurs', 'icon' => 'user', 'pattern' => 'utilisateur*', 'users' => true],
+                ['route' => 'access.change', 'label' => 'Mon code', 'icon' => 'user', 'pattern' => 'access.change', 'code' => true],
+                ['route' => 'settings', 'label' => 'Paramètres', 'icon' => 'cog', 'pattern' => 'settings*'],
+            ]);
 @endphp
 
 <aside class="fixed inset-y-0 left-0 z-40 flex w-64 max-lg:-translate-x-full flex-col bg-[#163a6b] text-white transition-transform peer-checked:max-lg:translate-x-0">
-    <nav class="flex-1 space-y-1 px-3 py-5">
+    <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-5">
         @foreach ($links as $link)
             @continue(($link['users'] ?? false) && ! auth()->user()?->canManageUsers())
             @continue(($link['code'] ?? false) && ! auth()->user()?->usesAccessCode())
+            @continue(($link['fleet'] ?? false) && ! auth()->user()?->canViewFleet())
+            @continue(($link['saisie'] ?? false) && ! auth()->user()?->canWriteFinance())
+            @continue(($link['receipts'] ?? false) && ! auth()->user()?->canViewReceipts())
+            @continue(($link['remittances'] ?? false) && ! auth()->user()?->canViewRemittances())
+            @continue(($link['finance'] ?? false) && ! auth()->user()?->canViewFinance())
+            @continue(($link['reports'] ?? false) && ! auth()->user()?->canViewReports())
             <a
                 href="{{ route($link['route']) }}"
                 @class([
@@ -38,7 +64,7 @@
     </nav>
 
     <div class="px-3 pb-4">
-        <form method="POST" action="{{ route('logout') }}">
+        <form method="POST" action="{{ route('logout') }}" data-confirm="Confirmer la déconnexion de Taxi Manager ?" data-confirm-title="Déconnexion" data-confirm-accept="Se déconnecter">
             @csrf
             <button type="submit" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-blue-100 transition hover:bg-white/10 hover:text-white">
                 <x-nav-icon name="logout" />

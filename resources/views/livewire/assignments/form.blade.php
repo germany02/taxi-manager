@@ -5,7 +5,7 @@
         <p class="mt-1 text-sm text-slate-500">Un chauffeur et un véhicule ne peuvent pas avoir deux affectations qui se chevauchent.</p>
     </div>
 
-    <form wire:submit="save" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
+    <form wire:submit="save" data-confirm="{{ $editing ? 'Enregistrer les modifications de cette affectation ?' : 'Enregistrer cette nouvelle affectation ?' }}" data-confirm-title="{{ $editing ? 'Modification' : 'Ajout' }}" data-confirm-accept="Enregistrer" class="overflow-hidden rounded-2xl border border-[#B7B7B7] bg-white shadow-sm">
         <div class="bg-[#092849] px-5 py-3 text-center text-base font-semibold tracking-wide text-white">
             {{ $editing ? 'MODIFIER L’AFFECTATION' : 'SAISIE D’UNE AFFECTATION' }}
         </div>

@@ -2,13 +2,13 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-semibold text-slate-900">Saisie du jour</h1>
-            <p class="mt-1 text-sm text-slate-500">Une ligne par jour travaillé. Videz une case pour retirer une journée non travaillée.</p>
+            <p class="mt-1 text-sm text-slate-500">Une ligne par jour travaillé. Les montants sont enregistrés après confirmation. Videz une case pour retirer une journée non travaillée.</p>
         </div>
         @include('livewire.finance.partials.nav')
     </div>
 
     @if ($notice)
-        <p class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ $notice }}</p>
+        <p data-notice class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ $notice }}</p>
     @endif
 
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -59,7 +59,7 @@
             <input id="defaultAmount" type="text" inputmode="decimal" wire:model="defaultAmount" placeholder="17000" class="w-40 rounded-lg border border-slate-200 px-3 py-2 text-sm">
             @error('defaultAmount') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
-        <button type="button" wire:click="fillEmpty" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Remplir les jours vides</button>
+        <button type="button" wire:click="fillEmpty" data-confirm="Remplir les jours vides avec le montant habituel et enregistrer ces recettes ?" data-confirm-title="Saisie financière" data-confirm-accept="Remplir et enregistrer" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Remplir les jours vides</button>
         <p class="text-sm text-slate-500">Les dimanches restent modifiables si le taxi a roulé. Une case vide n’est pas comptée.</p>
     </div>
 
@@ -75,8 +75,8 @@
                         <th class="border border-[#B7B7B7] px-3 py-3">Jour</th>
                         <th class="border border-[#B7B7B7] px-3 py-3">Véhicule</th>
                         <th class="border border-[#B7B7B7] px-3 py-3">Recette du jour</th>
-                        <th class="whitespace-nowrap border border-[#B7B7B7] px-3 py-3">Chauffeur 25&nbsp;%</th>
-                        <th class="whitespace-nowrap border border-[#B7B7B7] px-3 py-3">Propriétaire 75&nbsp;%</th>
+                        <th class="whitespace-nowrap border border-[#B7B7B7] px-3 py-3">Chauffeur {{ \App\Services\RevenueSplit::driverPercent() }}&nbsp;%</th>
+                        <th class="whitespace-nowrap border border-[#B7B7B7] px-3 py-3">Propriétaire {{ \App\Services\RevenueSplit::ownerPercent() }}&nbsp;%</th>
                         <th class="border border-[#B7B7B7] bg-[#9E1B1B] px-3 py-3">Dépenses propriétaire</th>
                         <th class="border border-[#B7B7B7] px-3 py-3">Motif / détail</th>
                         <th class="border border-[#B7B7B7] bg-[#8A6A12] px-3 py-3">Dépenses chauffeur</th>
@@ -109,9 +109,7 @@
                                     <input
                                         type="text"
                                         inputmode="decimal"
-                                        wire:model.live.debounce.400ms="amounts.{{ $day['date'] }}"
-                                        x-on:blur="$wire.saveDayAmount('{{ $day['date'] }}', $el.value)"
-                                        x-on:keydown.enter.prevent="$wire.saveDayAmount('{{ $day['date'] }}', $el.value)"
+                                        wire:model="amounts.{{ $day['date'] }}"
                                         placeholder="{{ $day['sunday'] ? 'Repos' : '0' }}"
                                         class="w-28 rounded border border-[#B7D4F0] bg-white px-2 py-1.5 text-center text-sm text-[#215967] outline-none focus:border-[#14538C]"
                                     >
@@ -170,6 +168,6 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-500">Seules les journées saisies alimentent Recettes et Versements. Les dépenses se saisissent dans Finances → Dépenses.</p>
-        <button type="button" wire:click="save" class="rounded-lg bg-[#163a6b] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Enregistrer le mois</button>
+        <button type="button" wire:click="save" data-confirm="Enregistrer les recettes saisies pour ce mois ?" data-confirm-title="Saisie financière" data-confirm-accept="Enregistrer" class="rounded-lg bg-[#163a6b] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#123056]">Enregistrer le mois</button>
     </div>
 </div>
